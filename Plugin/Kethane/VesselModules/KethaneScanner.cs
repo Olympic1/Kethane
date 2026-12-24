@@ -270,7 +270,10 @@ public class KethaneVesselScanner : VesselModule
 			amount = availEC;
 			if (availEC > 0) {
 				for (int i = batteryList.Count; i-- > 0; ) {
-					batteryList[i].amount = 0;
+					// locked batteries keep their charge
+					if (batteryList[i].flowState) {
+						batteryList[i].amount = 0;
+					}
 				}
 			}
 		} else {
@@ -301,7 +304,10 @@ public class KethaneVesselScanner : VesselModule
 			amount = availEC;
 			if (availEC > 0) {
 				for (int i = batteryList.Count; i-- > 0; ) {
-					batteryList[i].amount = batteryList[i].maxAmount;
+					// locked batteries are not charged
+					if (batteryList[i].flowState) {
+						batteryList[i].amount = batteryList[i].maxAmount;
+					}
 				}
 			}
 		} else {
@@ -367,11 +373,11 @@ public class KethaneVesselScanner : VesselModule
 
 				detector.TimerEcho += TimeWarp.deltaTime * detector.powerRatio;
 				var TimerThreshold = detector.DetectingPeriod * (1 + Altitude * 2e-6);
-				if (detector.TimerEcho >= TimerThreshold) {
+				if (detector.TimerEcho >= TimerThreshold && KethaneData.Current != null) {
 					for (int j = detector.resources.Count; j-- > 0; ) {
 						var resource = detector.resources[j];
-						var data = KethaneData.Current[resource][body];
-						if (data.IsCellScanned(cell)) {
+						var data = KethaneData.Current.GetBodyData(resource, body);
+						if (data == null || data.IsCellScanned(cell)) {
 							continue;
 						}
 						ping = true;
@@ -380,7 +386,9 @@ public class KethaneVesselScanner : VesselModule
 							detected = true;
 						}
 					}
-					MapOverlay.Instance.RefreshCellColor(cell, body);
+					if (MapOverlay.Instance != null) {
+						MapOverlay.Instance.RefreshCellColor(cell, body);
+					}
 					detector.TimerEcho = 0;
 				}
 			}
