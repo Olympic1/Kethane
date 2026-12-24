@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System;
+using System.IO;
+using UnityEngine;
 
 namespace Kethane
 {
@@ -26,25 +28,45 @@ namespace Kethane
         public static void Save()
         {
             load();
-            Debug.LogWarning("[Kethane] Saving settings");
+            Debug.Log("[Kethane] Saving settings");
+            Directory.CreateDirectory(Path.GetDirectoryName(settingsFile));
             node.Save(settingsFile);
         }
 
         private static void load()
         {
             if (node != null) { return; }
-            Debug.LogWarning("[Kethane] Loading settings");
+            Debug.Log("[Kethane] Loading settings");
+            moveOldFile();
             node = ConfigNode.Load(settingsFile) ?? new ConfigNode();
+        }
+
+        // Older versions kept the file next to the configs, where
+        // ModuleManager took every changed setting for a changed config.
+        private static void moveOldFile()
+        {
+            var oldFile = KSPUtil.ApplicationRootPath + "GameData/Kethane/settings.cfg";
+            try
+            {
+                if (!File.Exists(oldFile) || File.Exists(settingsFile)) { return; }
+                Directory.CreateDirectory(Path.GetDirectoryName(settingsFile));
+                File.Move(oldFile, settingsFile);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Kethane] Could not move the settings file: " + e.Message);
+            }
         }
 
         private static string settingsFile
         {
-            get { return KSPUtil.ApplicationRootPath + "GameData/Kethane/settings.cfg"; }
+            get { return KSPUtil.ApplicationRootPath + "GameData/Kethane/PluginData/settings.cfg"; }
         }
 
         public void Awake()
         {
             MonoBehaviour.DontDestroyOnLoad(this);
+            load();
         }
 
         // Unity calls this on exit; the old Destroy() was never called.
