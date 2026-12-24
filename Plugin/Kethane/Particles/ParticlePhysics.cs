@@ -277,7 +277,10 @@ namespace Kethane
 			particle.startSize = main.startSize.Evaluate (x, y);
 			particle.startLifetime = main.startLifetime.Evaluate (x, y);
 			particle.remainingLifetime = particle.startLifetime;
-			particle.velocity = main.startSpeed.Evaluate (x, y) * (emitter.direction + x * emitter.spreadX + y * emitter.spreadY);
+			// spread to all sides of the direction, whatever the size and speed
+			float sx = UnityEngine.Random.value - 0.5f;
+			float sy = UnityEngine.Random.value - 0.5f;
+			particle.velocity = main.startSpeed.Evaluate (x, y) * (emitter.direction + sx * emitter.spreadX + sy * emitter.spreadY);
 		}
 
 		void InitializeIfNeeded ()
