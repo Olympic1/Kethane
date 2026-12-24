@@ -39,6 +39,7 @@ namespace Kethane.PartModules
         private AnimationState[] openAnimationStates;
 
         private float temperature;
+        private bool temperatureInitialized;
 
         private float requested;
         private float lastRequested;
@@ -59,8 +60,8 @@ namespace Kethane.PartModules
         public override void OnUpdate()
         {
             var draperPoint = 525;
-            var heatFraction = (temperature - draperPoint) / (MaxTemperature - draperPoint);
-            
+            var heatFraction = Mathf.Clamp01((temperature - draperPoint) / (MaxTemperature - draperPoint));
+
             foreach (var state in heatAnimationStates)
             {
                 state.normalizedTime = heatFraction;
@@ -73,7 +74,8 @@ namespace Kethane.PartModules
                 state.normalizedTime = Mathf.Clamp01(state.normalizedTime);
             }
 
-            var openState = openAnimationStates.First();
+            if (openAnimationStates.Length == 0) { return; }
+            var openState = openAnimationStates[0];
             var isMoving = (openState.normalizedTime > 0) && (openState.normalizedTime < 1);
             if (!isMoving)
             {
@@ -94,14 +96,24 @@ namespace Kethane.PartModules
         public override void OnFixedUpdate()
         {
             var position = this.part.transform.position;
-            var outsideTemp = FlightGlobals.getExternalTemperature(FlightGlobals.getAltitudeAtPos(position), FlightGlobals.getMainBody());
+            // this vessel's body, not the active vessel's
+            var body = this.vessel.mainBody;
+            var outsideTemp = FlightGlobals.getExternalTemperature(FlightGlobals.getAltitudeAtPos(position, body), body);
             var pressure = FlightGlobals.getStaticPressure(position);
 
+            if (!temperatureInitialized)
+            {
+                // start at ambient instead of 0 K
+                temperature = (float)outsideTemp;
+                temperatureInitialized = true;
+            }
+
+            // RadiatorNormal is given in part space; the velocity is in world space
             var surfaceVelocity = this.vessel.GetSrfVelocity();
-            var radiatorNormal = this.part.transform.InverseTransformDirection(RadiatorNormal);
+            var radiatorNormal = this.part.transform.TransformDirection(RadiatorNormal).normalized;
             var airSpeed = (surfaceVelocity - Vector3.Dot(surfaceVelocity, radiatorNormal) * radiatorNormal).magnitude;
 
-            var deployAmount = Mathf.Clamp01(openAnimationStates.First().normalizedTime);
+            var deployAmount = openAnimationStates.Length > 0 ? Mathf.Clamp01(openAnimationStates[0].normalizedTime) : 0f;
             var rate = InternalDissipation + deployAmount * (HeatSinkDissipation + pressure * (PressureDissipation + AirSpeedDissipation * airSpeed));
 
 			SetDragState (deployAmount);

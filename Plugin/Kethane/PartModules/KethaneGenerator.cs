@@ -33,6 +33,9 @@ namespace Kethane.PartModules
         private AnimationState[] slatStates;
 
         private KethaneParticleEmitter exhaustEmitter;
+        // the emitter's configured position/direction, in part space
+        private Vector3 exhaustPosition;
+        private Vector3 exhaustDirection;
 
         private TimedMovingAverage output = new TimedMovingAverage(3);
         private TimedMovingAverage fanSpeed = new TimedMovingAverage(1);
@@ -75,7 +78,12 @@ namespace Kethane.PartModules
                 fanState.wrapMode = WrapMode.Loop;
             }
 
-            exhaustEmitter = part.Modules.OfType<KethaneParticleEmitter>().First(e => e.Label == "exhaust");
+            exhaustEmitter = part.Modules.OfType<KethaneParticleEmitter>().FirstOrDefault(e => e.Label == "exhaust");
+            if (exhaustEmitter != null)
+            {
+                exhaustPosition = exhaustEmitter.position;
+                exhaustDirection = exhaustEmitter.direction;
+            }
         }
 
         public override void OnUpdate()
@@ -83,9 +91,15 @@ namespace Kethane.PartModules
             Events["Enable"].active = !Enabled;
             Events["Disable"].active = Enabled;
 
-            exhaustEmitter.Emit = Output > 0;
-            //XXX exhaustEmitter.MaxEmission = (float)(MaxEmission * Output);
-            //XXX exhaustEmitter.MinEmission = (float)(MinEmission * Output);
+            if (exhaustEmitter != null)
+            {
+                // the particle systems work in world space
+                var t = part.transform;
+                exhaustEmitter.Position = t.TransformPoint(exhaustPosition);
+                exhaustEmitter.Direction = t.TransformDirection(exhaustDirection);
+                exhaustEmitter.Emit = Output > 0;
+                exhaustEmitter.Rate = (float)((MinEmission + MaxEmission) / 2 * Output);
+            }
 
             foreach (var state in fanStates)
             {
@@ -103,7 +117,10 @@ namespace Kethane.PartModules
         {
 			double amount, maxAmount;
 			part.GetConnectedResourceTotals("ElectricCharge", out amount, out maxAmount);
-            var demand = (Enabled ? logistic(amount / maxAmount) : 0);
+            // no storage at all counts as full, so the generator idles
+            // instead of computing with NaN
+            var fill = maxAmount > 0 ? amount / maxAmount : 1;
+            var demand = (Enabled ? logistic(fill) : 0);
 
             if (demand < 0.1f) { demand = 0; }
 

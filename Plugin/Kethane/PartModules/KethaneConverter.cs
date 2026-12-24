@@ -181,7 +181,9 @@ namespace Kethane.PartModules
             Events["DeactivateConverter"].active = IsEnabled;
         }
 
-		double ResouceCapacity(ResourceRate r)
+		// When not pulling, KSP already returns the free space (and not the
+		// stored amount) in amount, so this is right for outputs too.
+		double ResourceCapacity(ResourceRate r)
 		{
 			double amount, maxAmount;
 			part.GetConnectedResourceTotals(r.Resource, out amount, out maxAmount, r.Rate > 0);
@@ -194,7 +196,7 @@ namespace Kethane.PartModules
             if (!IsEnabled && !AlwaysActive) { return; }
 
             var rates = outputRates.Select(r => r * -1).Concat(inputRates).Select(r => r * TimeWarp.fixedDeltaTime).ToArray();
-            var ratio = rates.Where(r => !r.Optional).Select(r => ResouceCapacity(r) / Math.Abs(r.Rate)).Where(r => r < 1).DefaultIfEmpty(1).Min();
+            var ratio = rates.Where(r => !r.Optional).Select(r => ResourceCapacity(r) / Math.Abs(r.Rate)).Where(r => r < 1).DefaultIfEmpty(1).Min();
 
             var heatsink = this.part.Modules.OfType<HeatSinkAnimator>().SingleOrDefault();
             if (ratio > 0 && heatsink != null)

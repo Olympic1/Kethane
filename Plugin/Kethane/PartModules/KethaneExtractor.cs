@@ -17,7 +17,7 @@ namespace Kethane.PartModules
             public Resource(ConfigNode node)
             {
                 Name = node.GetValue("Name");
-                Rate = float.Parse(node.GetValue("Rate"));
+                Rate = (float)Misc.Parse(node.GetValue("Rate"), 0.0);
             }
         }
 
@@ -191,7 +191,7 @@ namespace Kethane.PartModules
             if (!raycastGround()) { return; }
 
             double energyRequest = this.PowerConsumption * TimeWarp.fixedDeltaTime;
-            double energyRatio = this.part.RequestResource("ElectricCharge", energyRequest) / energyRequest;
+            double energyRatio = energyRequest > 0 ? this.part.RequestResource("ElectricCharge", energyRequest) / energyRequest : 1;
 
             foreach (var resource in resources) {
                 var cell = getCellUnder();
@@ -217,7 +217,8 @@ namespace Kethane.PartModules
 			if (KethaneData.Current == null) {
 				return null;
 			}
-            return KethaneData.Current[resourceName][this.vessel.mainBody].Resources;
+            var data = KethaneData.Current.GetBodyData(resourceName, this.vessel.mainBody);
+            return data != null ? data.Resources : null;
         }
 
         private bool raycastGround()
