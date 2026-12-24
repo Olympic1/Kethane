@@ -12,8 +12,9 @@ public class KethaneVesselScanner : VesselModule
 {
 	List<KethaneDetector> detectors;
 	List<KethaneProtoDetector> protoDetectors;
-	Dictionary<uint, IKethaneBattery> batteries;
-	List<IKethaneBattery> batteryList;
+	List<IKethaneBattery> batteryList = new List<IKethaneBattery> ();
+	// what batteryList was made from: null for the parts of a loaded vessel
+	ProtoVessel batterySource;
 
 	AudioSource PingEmpty;
 	AudioSource PingDeposit;
@@ -21,8 +22,14 @@ public class KethaneVesselScanner : VesselModule
 	bool started;
 	bool isScanning;
 	double generatorEC;
+	// of all solar panels, in the sun at the distance of the home world
 	double solarEC;
+	// average light on a panel that does not turn to the sun (as for a stock
+	// spherical panel)
+	const double FixedPanel = 0.25;
 	int planetLayerMask;
+
+	const string ElectricCharge = "ElectricCharge";
 
 	void FindDetectors ()
 	{
@@ -34,48 +41,37 @@ public class KethaneVesselScanner : VesselModule
 		}
 	}
 
-	static void FindBatteries (Dictionary<uint, IKethaneBattery> batteries,
-							   List<IKethaneBattery> batteryList,
-							   List<Part> parts)
-	{
-		//FIXME should not be hard-coded
-		int resID = "ElectricCharge".GetHashCode();
-		foreach (var p in parts) {
-			var res = p.Resources.Get (resID);
-			if (res != null) {
-				var bat = new KethaneBattery (res);
-				batteries[p.flightID] = bat;
-				batteryList.Add (bat);
-			}
-		}
-	}
-
-	static void FindBatteries (Dictionary<uint, IKethaneBattery> batteries,
-							   List<IKethaneBattery> batteryList,
-							   List<ProtoPartSnapshot> parts)
-	{
-		foreach (var p in parts) {
-			foreach (var res in p.resources) {
-				//FIXME should not be hard-coded
-				if (res.resourceName == "ElectricCharge") {
-					var bat = new KethaneProtoBattery (res);
-					batteries[p.flightID] = bat;
-					batteryList.Add (bat);
-				}
-			}
-		}
-	}
-
 	void FindBatteries ()
 	{
-		batteries = new Dictionary<uint, IKethaneBattery> ();
-		batteryList = new List<IKethaneBattery> ();
+		batteryList.Clear ();
+		batterySource = vessel.loaded ? null : vessel.protoVessel;
 		if (vessel.loaded) {
-			FindBatteries (batteries, batteryList, vessel.parts);
+			foreach (var p in vessel.parts) {
+				var res = p.Resources.Get (ElectricCharge);
+				if (res != null) {
+					batteryList.Add (new KethaneBattery (res));
+				}
+			}
 		} else {
-			FindBatteries (batteries, batteryList,
-						   vessel.protoVessel.protoPartSnapshots);
+			foreach (var p in vessel.protoVessel.protoPartSnapshots) {
+				foreach (var res in p.resources) {
+					if (res.resourceName == ElectricCharge) {
+						batteryList.Add (new KethaneProtoBattery (res));
+					}
+				}
+			}
+			FindSolarPanels ();
 		}
+	}
+
+	// Really don't want to deal with anything that consumes resources to
+	// create EC or that produces anything other than EC (better to pretend
+	// those modules simply shut down than to break how they work)
+	static bool ProducesOnlyEC (ModuleResourceHandler resHandler)
+	{
+		return resHandler.inputResources.Count == 0
+			&& resHandler.outputResources.Count == 1
+			&& resHandler.outputResources[0].name == ElectricCharge;
 	}
 
 	void FindGenerators ()
@@ -87,33 +83,50 @@ public class KethaneVesselScanner : VesselModule
 			var resHandler = gen.resHandler;
 			bool active = (gen.moduleIsEnabled
 						   && (gen.isAlwaysActive || gen.generatorIsActive));
-			// Really don't want to deal with anything that consumes resources
-			// to create EC or that produces anything other than EC (better to
-			// pretend those module simply shutdown than to break how they work)
-			if (active && resHandler.inputResources.Count == 0
-				&& resHandler.outputResources.Count == 1
-				&& resHandler.outputResources[0].name == "ElectricCharge") {
+			if (active && ProducesOnlyEC (resHandler)) {
 				generatorEC += resHandler.outputResources[0].rate;
 			}
 		}
 	}
 
+	// The solar panels of an unloaded vessel, from what was saved. Not what
+	// they gave when the vessel was left: it may have been in the shadow then.
 	void FindSolarPanels ()
 	{
-		var solarPanels = vessel.FindPartModulesImplementing<ModuleDeployableSolarPanel>();
 		solarEC = 0;
-		for (int i = solarPanels.Count; i-- > 0; ) {
-			var sol = solarPanels[i];
-			var resHandler = sol.resHandler;
-			// Really don't want to deal with anything that consumes resources
-			// to create EC or that produces anything other than EC (better to
-			// pretend those module simply shutdown than to break how they work)
-			if (resHandler.inputResources.Count == 0
-				&& resHandler.outputResources.Count == 1
-				&& resHandler.outputResources[0].name == "ElectricCharge") {
-				solarEC += sol._flowRate * resHandler.outputResources[0].rate;
+		foreach (var p in vessel.protoVessel.protoPartSnapshots) {
+			var prefab = p.partInfo != null ? p.partInfo.partPrefab : null;
+			if (prefab == null) {
+				continue;
+			}
+			// the saved modules are in the order of the part's own modules
+			for (int i = 0; i < p.modules.Count && i < prefab.Modules.Count; i++) {
+				var panel = prefab.Modules[i] as ModuleDeployableSolarPanel;
+				if (panel == null || panel.resourceName != ElectricCharge
+					|| p.modules[i].moduleName != panel.moduleName
+					|| p.modules[i].moduleValues.GetValue ("deployState") != "EXTENDED") {
+					continue;
+				}
+				solarEC += panel.chargeRate * (panel.isTracking ? 1 : FixedPanel);
 			}
 		}
+	}
+
+	// Strength of the sunlight, compared with the home world
+	double SunStrength (CelestialBody sun)
+	{
+		// the home world, or the planet it is a moon of
+		var home = Planetarium.fetch.Home;
+		while (home.referenceBody != null && home.referenceBody != home
+			   && home.referenceBody != sun) {
+			home = home.referenceBody;
+		}
+		double distance = (sun.position - vessel.transform.position).magnitude;
+		if (home.orbit == null || distance <= 0) {
+			return 0;
+		}
+		double ratio = home.orbit.semiMajorAxis / distance;
+		return ratio * ratio;
 	}
 
 	public void UpdateDetecting ()
@@ -148,16 +161,9 @@ public class KethaneVesselScanner : VesselModule
 				protoDetectors.Add (det);
 			}
 		}
-		generatorEC = 0;
-		if (node.HasValue ("generatorEC")) {
-			double.TryParse (node.GetValue ("generatorEC"), out generatorEC);
-		}
+		generatorEC = Misc.Parse (node.GetValue ("generatorEC"), 0.0);
 
-		solarEC = 0;
-		if (node.HasValue ("solarEC")) {
-			double.TryParse (node.GetValue ("solarEC"), out solarEC);
-		}
-
+		GameEvents.onVesselCreate.Remove (onVesselCreate);
 		GameEvents.onVesselCreate.Add (onVesselCreate);
 
 		// ensure the scanner runs at least once when the vessel is not loaded
@@ -172,12 +178,10 @@ public class KethaneVesselScanner : VesselModule
 		if (vessel.loaded) {
 			// need to find out what generators are available before saving,
 			// but only when loaded as unloaded vessels already have
-			// generatorEC and solarEC set.
+			// generatorEC set.
 			FindGenerators ();
-			FindSolarPanels ();
 		}
 		node.AddValue ("generatorEC", generatorEC);
-		node.AddValue ("solarEC", solarEC);
 		for (int i = 0; i < protoDetectors.Count; i++) {
 			protoDetectors[i].Save (node);
 		}
@@ -185,7 +189,8 @@ public class KethaneVesselScanner : VesselModule
 
 	void onVesselWasModified (Vessel v)
 	{
-		if (v == vessel) {
+		// an unloaded vessel has no parts to look at, only what was saved
+		if (v == vessel && v.loaded) {
 			FindDetectors ();
 			FindBatteries ();
 		}
@@ -200,21 +205,26 @@ public class KethaneVesselScanner : VesselModule
 	void OnDestroy ()
 	{
 		GameEvents.onVesselWasModified.Remove (onVesselWasModified);
+		GameEvents.onVesselCreate.Remove (onVesselCreate);
 	}
 
 	bool ValidVesselType (VesselType type)
 	{
-		if (type > VesselType.Base) {
-			// EVA and Flag
-			return false;
+		switch (type) {
+			case VesselType.Debris:
+			case VesselType.Probe:
+			case VesselType.Relay:
+			case VesselType.Rover:
+			case VesselType.Lander:
+			case VesselType.Ship:
+			case VesselType.Plane:
+			case VesselType.Station:
+			case VesselType.Base:
+				return true;
+			default:
+				// asteroids, kerbals, flags, deployed science, loose parts
+				return false;
 		}
-		if (type == VesselType.SpaceObject
-			|| type == VesselType.Unknown) {
-			// asteroids
-			return false;
-		}
-		// Debris, Probe, Relay, Rover, Lander, Ship, Plane, Station, Base
-		return true;
 	}
 
 	protected override void OnStart ()
@@ -227,17 +237,21 @@ public class KethaneVesselScanner : VesselModule
 			return;
 		}
 
-		PingEmpty = gameObject.AddComponent<AudioSource>();
-		PingEmpty.clip = GameDatabase.Instance.GetAudioClip("Kethane/Sounds/echo_empty");
-		PingEmpty.volume = 1;
-		PingEmpty.loop = false;
-		PingEmpty.Stop();
+		PingEmpty = CreatePing ("Kethane/Sounds/echo_empty");
+		PingDeposit = CreatePing ("Kethane/Sounds/echo_deposit");
+	}
 
-		PingDeposit = gameObject.AddComponent<AudioSource>();
-		PingDeposit.clip = GameDatabase.Instance.GetAudioClip("Kethane/Sounds/echo_deposit");
-		PingDeposit.volume = 1;
-		PingDeposit.loop = false;
-		PingDeposit.Stop();
+	// On an object of its own: the vessel's object is also its root part's, and
+	// Part.Start sets the first AudioSource it finds there to loop.
+	AudioSource CreatePing (string url)
+	{
+		var pingObject = new GameObject ("KethanePing");
+		pingObject.transform.SetParent (transform, false);
+		var ping = pingObject.AddComponent<AudioSource>();
+		ping.clip = GameDatabase.Instance.GetAudioClip (url);
+		ping.playOnAwake = false;
+		ping.loop = false;
+		return ping;
 	}
 
 	public override void OnLoadVessel ()
@@ -248,18 +262,16 @@ public class KethaneVesselScanner : VesselModule
 
 	public override void OnUnloadVessel ()
 	{
-		Debug.LogFormat("[KethaneVesselScanner] OnUnloadVessel: {0} {1} {2}", vessel.gameObject == gameObject, enabled, gameObject.activeInHierarchy);
 		FindGenerators ();
-		FindSolarPanels ();
-	}
-
-	public void OnVesselUnload()
-	{
-		Debug.LogFormat("[KethaneVesselScanner] OnVesselUnload: {0}", vessel.name);
 	}
 
 	double DrawEC (double amount)
 	{
+		// The batteries are drained directly (also on unloaded vessels) and
+		// not through Part.RequestResource, which handles the cheat itself.
+		if (CheatOptions.InfiniteElectricity) {
+			return amount;
+		}
 		double availEC = 0;
 		for (int i = batteryList.Count; i-- > 0; ) {
 			if (batteryList[i].flowState) {
@@ -343,7 +355,7 @@ public class KethaneVesselScanner : VesselModule
 		RaycastHit hit;
 		if (!Physics.Raycast (ray, out hit, distance, planetLayerMask)
 			|| hit.transform == tgtScaled) {
-			PushEC (solarEC * TimeWarp.fixedDeltaTime);
+			PushEC (solarEC * SunStrength (target) * TimeWarp.fixedDeltaTime);
 		}
 	}
 
@@ -353,13 +365,18 @@ public class KethaneVesselScanner : VesselModule
 			return;
 		}
 
+		// The parts are gone once the vessel unloads, and KSP only makes the
+		// saved version after OnUnloadVessel.
+		if (batterySource != (vessel.loaded ? null : vessel.protoVessel)) {
+			FindBatteries ();
+		}
+
 		double Altitude = vessel.getTrueAltitude ();
 		var body = vessel.mainBody;
 		var position = vessel.transform.position;
 		var detected = false;
 		var ping = false;
 		isScanning = false;
-		var cell = MapOverlay.GetCellUnder(body, position);
 		for (int i = protoDetectors.Count; i-- > 0; ) {
 			var detector = protoDetectors[i];
 			if (!detector.IsDetecting) {
@@ -369,11 +386,12 @@ public class KethaneVesselScanner : VesselModule
 			if (Altitude < detector.DetectingHeight) {
 				double req = detector.PowerConsumption * TimeWarp.fixedDeltaTime;
 				double drawn = DrawEC (req);
-				detector.powerRatio = drawn / req;
+				detector.powerRatio = req > 0 ? drawn / req : 1;
 
-				detector.TimerEcho += TimeWarp.deltaTime * detector.powerRatio;
+				detector.TimerEcho += TimeWarp.fixedDeltaTime * detector.powerRatio;
 				var TimerThreshold = detector.DetectingPeriod * (1 + Altitude * 2e-6);
 				if (detector.TimerEcho >= TimerThreshold && KethaneData.Current != null) {
+					var cell = MapOverlay.GetCellUnder(body, position);
 					for (int j = detector.resources.Count; j-- > 0; ) {
 						var resource = detector.resources[j];
 						var data = KethaneData.Current.GetBodyData(resource, body);
@@ -396,7 +414,6 @@ public class KethaneVesselScanner : VesselModule
 		if (ping && KethaneDetector.ScanningSound
 			&& vessel == FlightGlobals.ActiveVessel) {
 			(detected ? PingDeposit : PingEmpty).Play();
-			(detected ? PingDeposit : PingEmpty).loop = false;
 		}
 
 		// when the vessel is loaded, let KSP deal with power generation

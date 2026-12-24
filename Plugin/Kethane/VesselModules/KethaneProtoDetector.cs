@@ -1,8 +1,5 @@
-﻿using Kethane.UserInterface;
-using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
 
 using Kethane.PartModules;
 
@@ -45,29 +42,11 @@ public class KethaneProtoDetector
 								 KethaneVesselScanner scanner)
 	{
 		vesselScanner = scanner;
-		string s;
-		if (node.HasValue ("DetectingPeriod")) {
-			s = node.GetValue ("DetectingPeriod");
-			float.TryParse (s, out DetectingPeriod);
-		}
-		if (node.HasValue ("DetectingHeight")) {
-			s = node.GetValue ("DetectingHeight");
-			float.TryParse (s, out DetectingHeight);
-		}
-		if (node.HasValue ("PowerConsumption")) {
-			s = node.GetValue ("PowerConsumption");
-			float.TryParse (s, out PowerConsumption);
-		}
-		if (node.HasValue ("IsDetecting")) {
-			s = node.GetValue ("IsDetecting");
-			bool val;
-			bool.TryParse (s, out val);
-			IsDetecting = val;
-		}
-		if (node.HasValue ("TimerEcho")) {
-			s = node.GetValue ("TimerEcho");
-			double.TryParse (s, out TimerEcho);
-		}
+		DetectingPeriod = Misc.Parse (node.GetValue ("DetectingPeriod"), 0f);
+		DetectingHeight = Misc.Parse (node.GetValue ("DetectingHeight"), 0f);
+		PowerConsumption = Misc.Parse (node.GetValue ("PowerConsumption"), 0f);
+		TimerEcho = Misc.Parse (node.GetValue ("TimerEcho"), 0.0);
+		IsDetecting = Misc.Parse (node.GetValue ("IsDetecting"), false);
 		resources = node.GetNodes("Resource").Select(n => n.GetValue("Name")).ToList();
 	}
 

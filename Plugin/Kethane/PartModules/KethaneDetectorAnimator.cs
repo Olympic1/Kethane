@@ -45,7 +45,7 @@ namespace Kethane.PartModules
             Transform RotH = BaseT.Find(HeadingTransform);
             Transform RotV = RotH.Find(ElevationTransform);
 
-            if (Math.Abs(RotH.localEulerAngles.y - beta) > 90)
+            if (Math.Abs(Mathf.DeltaAngle(RotH.localEulerAngles.y, beta)) > 90)
             {
                 beta += 180;
                 alpha = 360 - alpha;

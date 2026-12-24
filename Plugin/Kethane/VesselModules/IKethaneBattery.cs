@@ -1,17 +1,7 @@
-﻿using Kethane.UserInterface;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using UnityEngine;
-
-using Kethane.PartModules;
-
-namespace Kethane.VesselModules
+﻿namespace Kethane.VesselModules
 {
 public interface IKethaneBattery
 {
-	uint flightID { get; set; }
-
 	double amount { get; set; }
 
 	// no plan on setting at this stage

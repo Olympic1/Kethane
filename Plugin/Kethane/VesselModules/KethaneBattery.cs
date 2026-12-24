@@ -1,17 +1,7 @@
-﻿using Kethane.UserInterface;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using UnityEngine;
-
-using Kethane.PartModules;
-
-namespace Kethane.VesselModules
+﻿namespace Kethane.VesselModules
 {
 public class KethaneBattery: IKethaneBattery
 {
-	public uint flightID { get; set; }
-
 	PartResource partResource;
 
 	public KethaneBattery (PartResource res)
