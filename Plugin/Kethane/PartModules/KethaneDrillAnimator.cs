@@ -36,9 +36,10 @@ namespace Kethane.PartModules
 
             foreach (var drillState in drillStates)
             {
-                drillState.enabled = false;
                 drillState.wrapMode = WrapMode.Loop;
             }
+            // a drill that was saved while deployed keeps turning
+            setDrilling(CurrentState == ExtractorState.Deployed);
         }
 
         public ExtractorState CurrentState
@@ -71,25 +72,28 @@ namespace Kethane.PartModules
         {
             if (CurrentState != ExtractorState.Deployed) { return; }
             CurrentState = ExtractorState.Retracting;
+            setDrilling(false);
+        }
+
+        private void setDrilling(bool drilling)
+        {
             foreach (var state in drillStates)
             {
-                state.enabled = false;
+                state.enabled = drilling;
                 state.normalizedTime = 0;
-                state.speed = 0;
+                state.speed = drilling ? 1 : 0;
             }
         }
 
         public void Update()
         {
+            // not started yet
+            if (deployStates == null) { return; }
+
             if (CurrentState == ExtractorState.Deploying && deployStates.All(s => s.normalizedTime >= 1))
             {
                 CurrentState = ExtractorState.Deployed;
-                foreach (var state in drillStates)
-                {
-                    state.enabled = true;
-                    state.normalizedTime = 0;
-                    state.speed = 1;
-                }
+                setDrilling(true);
             }
             else if (CurrentState == ExtractorState.Retracting && deployStates.All(s => s.normalizedTime <= 0))
             {

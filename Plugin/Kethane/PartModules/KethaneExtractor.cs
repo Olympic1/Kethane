@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Kethane.PartModules
 {
-    public class KethaneExtractor : PartModule
+    public class KethaneExtractor : PartModule, IResourceConsumer
     {
         public class Resource
         {
@@ -33,6 +33,9 @@ namespace Kethane.PartModules
             }
         }
 
+        private const string groupName = "KethaneDrill";
+        private const string groupTitle = "Kethane Drill";
+
         private IExtractorAnimator animator;
 
         private List<Resource> resources;
@@ -40,8 +43,15 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false)]
         public float PowerConsumption;
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Status")]
+        // extra yield per engineer level (an engineer without stars is level 1)
+        [KSPField(isPersistant = false)]
+        public float SpecialistBonus = 0.05f;
+
+        [KSPField(isPersistant = false, guiActive = true, guiName = "Status", groupName = groupName, groupDisplayName = groupTitle)]
         public string Status;
+
+        [KSPField(isPersistant = false, guiActive = false, guiName = "Extraction Rate", guiFormat = "F2", guiUnits = "/s", groupName = groupName, groupDisplayName = groupTitle)]
+        public float ExtractionRate;
 
         [KSPField(isPersistant = false)]
         public string HeadTransform;
@@ -60,12 +70,15 @@ namespace Kethane.PartModules
         private Transform headTransform;
         private Transform tailTransform;
 
-        private KethaneParticleEmitter[] emitters;
+        private KethaneParticleEmitter[] emitters = new KethaneParticleEmitter[0];
+
+        // what the deployed drill is doing, for the status field
+        private string drillStatus;
 
         public override void OnStart(PartModule.StartState state)
         {
             this.part.force_activate();
-            animator = part.Modules.OfType<IExtractorAnimator>().SingleOrDefault();
+            animator = part.Modules.OfType<IExtractorAnimator>().FirstOrDefault();
 
             if (animator == null)
             {
@@ -81,7 +94,6 @@ namespace Kethane.PartModules
             tailTransform = this.part.FindModelTransform(TailTransform);
 
             if (state == StartState.Editor) { return; }
-            if (FlightGlobals.fetch == null) { return; }
 
             emitters = part.Modules.OfType<KethaneParticleEmitter>().ToArray();
         }
@@ -97,13 +109,13 @@ namespace Kethane.PartModules
             resources = config.GetNodes("Resource").Select(n => new Resource(n)).ToList();
         }
 
-        [KSPEvent(guiActive = true, guiName = "Deploy Drill", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Deploy Drill", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void DeployDrill()
         {
             animator.Deploy();
         }
 
-        [KSPEvent(guiActive = true, guiName = "Retract Drill", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Retract Drill", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void RetractDrill()
         {
             animator.Retract();
@@ -128,103 +140,128 @@ namespace Kethane.PartModules
             {
                 RetractDrill();
             }
-            else if (animator.CurrentState == ExtractorState.Retracted || animator.CurrentState == ExtractorState.Retracting)
+            else
             {
                 DeployDrill();
             }
         }
 
+        public override string GetModuleDisplayName()
+        {
+            return groupTitle;
+        }
+
         public override string GetInfo()
         {
-            return String.Concat(resources.Select(r => String.Format("{0} Rate: {1:F2}L/s\n", r.Name, r.Rate)).ToArray()) + String.Format("Power Consumption: {0:F2}/s", PowerConsumption);
+            return String.Concat(resources.Select(r => String.Format("{0} Rate: {1:F2}/s\n", r.Name, r.Rate)).ToArray())
+                + String.Format("Power Consumption: {0:F2}/s", PowerConsumption)
+                + PartExtensions.GetSpecialistInfo(SpecialistBonus);
+        }
+
+        public List<PartResourceDefinition> GetConsumedResources()
+        {
+            return PartExtensions.GetDefinitions(PowerConsumption > 0 ? "ElectricCharge" : null);
         }
 
         public void Update()
         {
-            var retracted = (animator.CurrentState == ExtractorState.Retracted);
-            var deployed = (animator.CurrentState == ExtractorState.Deployed);
+            // not started yet
+            if (animator == null) { return; }
+
+            var state = animator.CurrentState;
+            var retracted = (state == ExtractorState.Retracted);
+            var deployed = (state == ExtractorState.Deployed);
             if (Events["DeployDrill"].active != retracted || Events["RetractDrill"].active != deployed)
             {
                 Events["DeployDrill"].active = retracted;
                 Events["RetractDrill"].active = deployed;
-                foreach (var window in GameObject.FindObjectsOfType(typeof(UIPartActionWindow)).OfType<UIPartActionWindow>().Where(w => w.part == part))
-                {
-                    window.displayDirty = true;
-                }
+                Fields["ExtractionRate"].guiActive = deployed;
+                MonoUtilities.RefreshPartContextWindow(part);
             }
-            Status = animator.CurrentState.ToString();
+            Status = deployed && drillStatus != null ? drillStatus : state.ToString();
 
             if (!HighLogic.LoadedSceneIsFlight) { return; }
 
-            if (animator.CurrentState != ExtractorState.Retracted) {
-                RaycastHit hitInfo;
-                var hit = raycastGround(out hitInfo);
+            RaycastHit hitInfo = default(RaycastHit);
+            var hit = !retracted && raycastGround(out hitInfo);
+            var gas = hit && deployed && isOverDeposit();
 
-				foreach (var emitter in emitters) {
-					if (hit) {
-                        emitter.Position = hitInfo.point;
-                        emitter.Direction = tailTransform.position - headTransform.position;
-					}
-					if (emitter.Label != "gas") {
-						emitter.Emit = hit;
-						emitter.Rate = 20;
-					} else {
-						var bodyResource = getBodyResources("Kethane");
-						if (bodyResource != null && animator.CurrentState == ExtractorState.Deployed) {
-							emitter.Emit = hit && bodyResource.GetQuantity(getCellUnder()) != null;
-							emitter.Rate = 20;
-						} else {
-							emitter.Emit = false;
-						}
-					}
-				}
-            } else {
-                foreach (var emitter in emitters) {
-                    emitter.Emit = false;
+            foreach (var emitter in emitters)
+            {
+                if (hit)
+                {
+                    emitter.Position = hitInfo.point;
+                    emitter.Direction = tailTransform.position - headTransform.position;
+                    emitter.Rate = 20;
                 }
+                emitter.Emit = emitter.Label == "gas" ? gas : hit;
             }
         }
 
         public override void OnFixedUpdate()
         {
-            if (animator.CurrentState != ExtractorState.Deployed) { return; }
-            if (!raycastGround()) { return; }
+            ExtractionRate = 0;
+            drillStatus = null;
+            if (animator == null || animator.CurrentState != ExtractorState.Deployed) { return; }
+
+            RaycastHit hitInfo;
+            if (!raycastGround(out hitInfo))
+            {
+                drillStatus = "No Ground Contact";
+                return;
+            }
 
             double energyRequest = this.PowerConsumption * TimeWarp.fixedDeltaTime;
             double energyRatio = energyRequest > 0 ? this.part.RequestResource("ElectricCharge", energyRequest) / energyRequest : 1;
+            var bonus = part.GetSpecialistFactor("DrillSkill", SpecialistBonus);
 
-            foreach (var resource in resources) {
-                var cell = getCellUnder();
+            var cell = getCellUnder();
+            var foundDeposit = false;
+            double extracted = 0;
+
+            foreach (var resource in resources)
+            {
                 var bodyResources = getBodyResources(resource.Name);
-				if (bodyResources != null) {
-					var deposit = bodyResources.GetQuantity(cell);
-					if (deposit == null) { continue; }
+                if (bodyResources == null) { continue; }
 
-					double amount = TimeWarp.fixedDeltaTime * resource.Rate * energyRatio;
-					amount = Math.Min(amount, deposit.Value);
-					bodyResources.Extract(cell, -this.part.RequestResource(resource.Name, -amount));
-				}
+                var deposit = bodyResources.GetQuantity(cell);
+                if (deposit == null || deposit.Value <= 0) { continue; }
+                foundDeposit = true;
+
+                double amount = TimeWarp.fixedDeltaTime * resource.Rate * bonus * energyRatio;
+                amount = Math.Min(amount, deposit.Value);
+                extracted += bodyResources.Extract(cell, -this.part.RequestResource(resource.Name, -amount));
             }
+
+            ExtractionRate = (float)(extracted / TimeWarp.fixedDeltaTime);
+            drillStatus = !foundDeposit ? "No Deposit"
+                : energyRatio <= 0 ? "Insufficient Power"
+                : extracted <= 0 ? "Tanks Full"
+                : "Drilling";
         }
 
+        private bool isOverDeposit()
+        {
+            var cell = getCellUnder();
+            foreach (var resource in resources)
+            {
+                var bodyResources = getBodyResources(resource.Name);
+                if (bodyResources != null && bodyResources.GetQuantity(cell) > 0) { return true; }
+            }
+            return false;
+        }
+
+        // the cell under the drill itself, not under the middle of the vessel
         private Cell getCellUnder()
         {
-            return MapOverlay.GetCellUnder(this.vessel.mainBody, this.vessel.transform.position);
+            return MapOverlay.GetCellUnder(this.vessel.mainBody, this.part.transform.position);
         }
 
         private IBodyResources getBodyResources(string resourceName)
         {
-			if (KethaneData.Current == null) {
-				return null;
-			}
+            if (KethaneData.Current == null) { return null; }
             var data = KethaneData.Current.GetBodyData(resourceName, this.vessel.mainBody);
             return data != null ? data.Resources : null;
-        }
-
-        private bool raycastGround()
-        {
-            RaycastHit hitInfo;
-            return raycastGround(out hitInfo);
         }
 
         private bool raycastGround(out RaycastHit hitInfo)
