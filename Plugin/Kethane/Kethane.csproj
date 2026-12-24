@@ -1,106 +1,76 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProductVersion>8.0.30703</ProductVersion>
-    <SchemaVersion>2.0</SchemaVersion>
-    <ProjectGuid>{8D1501AC-6C11-459B-9561-6CC5E3EC15FE}</ProjectGuid>
-    <OutputType>Library</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>Kethane</RootNamespace>
-    <AssemblyName>Kethane</AssemblyName>
-    <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <TargetFrameworkProfile />
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Global settings, version and KSPDIR: see ..\..\Directory.Build.props -->
+
   <ItemGroup>
-    <Reference Include="Assembly-CSharp, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-    </Reference>
-    <Reference Include="Assembly-CSharp-firstpass, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-    </Reference>
-    <Reference Include="GeodesicGrid" />
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="UnityEngine, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-    </Reference>
+    <!-- Every .cs file is compiled, except this one: it drove the legacy Unity particles,
+         which were replaced by KethaneParticles in 2020, and no longer compiles. -->
+    <Compile Remove="PartModules\KethaneParticleDynamics.cs" />
   </ItemGroup>
+
   <ItemGroup>
-    <Compile Include="BodyResourceData.cs" />
-    <Compile Include="Generators\RandomExtensions.cs" />
-    <Compile Include="Generators\CellularResourceGenerator.cs" />
-    <Compile Include="PartModules\PartExtensions.cs" />
-    <Compile Include="ResourceData.cs" />
-    <Compile Include="UserInterface\MainMenuOverlay.cs" />
-    <Compile Include="UserInterface\OverlayRenderer.cs" />
-    <Compile Include="Utilities\CompatibilityChecker.cs" />
-    <Compile Include="Utilities\InstallCleanup.cs" />
-    <Compile Include="Generators\LegacyResourceGenerator.cs" />
-    <Compile Include="PartModules\HeatSinkAnimator.cs" />
-    <Compile Include="IResourceGenerator.cs" />
-    <Compile Include="PartModules\IDetectorAnimator.cs" />
-    <Compile Include="PartModules\IExtractorAnimator.cs" />
-    <Compile Include="Utilities\InstallChecker.cs" />
-    <Compile Include="KethaneData.cs" />
-    <Compile Include="PartModules\KethaneDetectorAnimator.cs" />
-    <Compile Include="PartModules\KethaneDetectorAnimatorUnity.cs" />
-    <Compile Include="PartModules\KethaneDrillAnimator.cs" />
-    <Compile Include="PartModules\KethaneDrillAnimatorLegacy.cs" />
-    <Compile Include="PartModules\KethaneGenerator.cs" />
-    <Compile Include="PartModules\KethaneKerbalBlender.cs" />
-    <Compile Include="KethaneController.cs" />
-    <Compile Include="PartModules\KethaneExtractor.cs" />
-    <Compile Include="PartModules\KethaneConverter.cs" />
-    <Compile Include="PartModules\KethaneDetector.cs" />
-    <Compile Include="PartModules\KethaneParticleEmitter.cs" />
-    <Compile Include="PartModules\KethaneParticleDynamics.cs" />
-    <Compile Include="Scenarios\KethaneScanningTutorial.cs" />
-    <Compile Include="PartModules\KethaneWetMassIndicator.cs" />
-    <Compile Include="UserInterface\MapOverlay.cs" />
-    <Compile Include="Misc.cs" />
-    <Compile Include="PartModules\OrthogonalIntake.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="ResourceDefinition.cs" />
-    <Compile Include="SettingsManager.cs" />
-    <Compile Include="UserInterface\TerrainData.cs" />
-    <Compile Include="PartModules\TimedMovingAverage.cs" />
-    <Compile Include="Utilities\LicenseSentinel.cs" />
-    <Compile Include="Utilities\TutorialInstaller.cs" />
+    <ProjectReference Include="..\Particles\KethaneParticles.csproj" />
+    <!-- Separate solution and repository: built there first, used here as a DLL. -->
+    <Reference Include="GeodesicGrid" HintPath="$(GeodesicGridDir)GeodesicGrid.dll" />
   </ItemGroup>
+
   <ItemGroup>
-    <EmbeddedResource Include="Resources\AlphaUnlitVertexColored.txt" />
+    <KSPReference Include="KSPAssets" />
+    <KSPReference Include="UnityEngine;UnityEngine.UI" />
+    <KSPReference Include="UnityEngine.AnimationModule" />
+    <KSPReference Include="UnityEngine.PhysicsModule" />
+    <KSPReference Include="UnityEngine.IMGUIModule" />
+    <KSPReference Include="UnityEngine.AudioModule" />
+    <KSPReference Include="UnityEngine.ParticleSystemModule" />
+    <KSPReference Include="UnityEngine.TextRenderingModule" />
+    <KSPReference Include="UnityEngine.InputLegacyModule" />
+    <KSPReference Include="UnityEngine.UnityWebRequestWWWModule" />
+    <KSPReference Include="UnityEngine.UnityWebRequestModule" />
+    <KSPReference Include="UnityEngine.AssetBundleModule" />
   </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Kethane-LICENSE.txt">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
-       Other similar extension points exist, see Microsoft.Common.targets.
-  <Target Name="BeforeBuild">
+
+  <Target Name="CheckGeodesicGrid" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GeodesicGridDir)GeodesicGrid.dll')"
+           Text="GeodesicGrid.dll not found in '$(GeodesicGridDir)'. Build ..\GeodesicGrid\GeodesicGrid.sln first in the same configuration ($(Configuration)), or pass -p:GeodesicGridDir=..." />
   </Target>
-  <Target Name="AfterBuild">
+
+  <!-- Kethane.version for KSP-AVC and CKAN, next to Kethane.dll. Version and KSP versions: Directory.Build.props. -->
+  <Target Name="WriteVersionFile" AfterTargets="Build">
+    <PropertyGroup>
+      <KethaneVersionFile>$(OutDir)Kethane.version</KethaneVersionFile>
+      <_VersionJson>{
+  &quot;NAME&quot;: &quot;Kethane&quot;,
+  &quot;VERSION&quot;: { &quot;MAJOR&quot;: $([System.Version]::Parse('$(Version)').Major), &quot;MINOR&quot;: $([System.Version]::Parse('$(Version)').Minor), &quot;PATCH&quot;: $([System.Version]::Parse('$(Version)').Build) },
+  &quot;KSP_VERSION&quot;: { &quot;MAJOR&quot;: $([System.Version]::Parse('$(KSPVersion)').Major), &quot;MINOR&quot;: $([System.Version]::Parse('$(KSPVersion)').Minor), &quot;PATCH&quot;: $([System.Version]::Parse('$(KSPVersion)').Build) },
+  &quot;KSP_VERSION_MIN&quot;: { &quot;MAJOR&quot;: $([System.Version]::Parse('$(KSPVersionMin)').Major), &quot;MINOR&quot;: $([System.Version]::Parse('$(KSPVersionMin)').Minor), &quot;PATCH&quot;: $([System.Version]::Parse('$(KSPVersionMin)').Build) },
+  &quot;KSP_VERSION_MAX&quot;: { &quot;MAJOR&quot;: $([System.Version]::Parse('$(KSPVersionMax)').Major), &quot;MINOR&quot;: $([System.Version]::Parse('$(KSPVersionMax)').Minor), &quot;PATCH&quot;: $([System.Version]::Parse('$(KSPVersionMax)').Build) }
+}</_VersionJson>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(KethaneVersionFile)" Lines="$(_VersionJson)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
+
+  <!--
+    The old "make install" (of both repositories), in one place:
+      GameData\Kethane\Resources\Kethane.cfg
+      GameData\Kethane\kethane.ksp                       (AssetBundles)
+      GameData\Kethane\Parts\...  and the files listed in Parts\files
+      GameData\Kethane\Plugins\Kethane.dll, KethaneParticles.dll, GeodesicGrid.dll, Kethane.version
+    As before, models, textures and sounds are not in the repository and are not copied.
   -->
+  <Target Name="Install" DependsOnTargets="Build;WriteVersionFile">
+    <ReadLinesFromFile File="$(RepoRoot)Parts\files">
+      <Output TaskParameter="Lines" ItemName="_KethanePartFile" />
+    </ReadLinesFromFile>
+
+    <Copy SourceFiles="$(RepoRoot)Resources\Kethane.cfg" DestinationFolder="$(KSPGameData)\Resources" />
+    <Copy SourceFiles="$(RepoRoot)AssetBundles\kethane.ksp" DestinationFolder="$(KSPGameData)" />
+    <!-- Entries like ..\KethaneContract.cfg end up in GameData\Kethane itself, as with copy-files. -->
+    <Copy SourceFiles="@(_KethanePartFile->'$(RepoRoot)Parts\%(Identity)')"
+          DestinationFiles="@(_KethanePartFile->'$(KSPGameData)\Parts\%(Identity)')" />
+    <Copy SourceFiles="$(TargetPath);$(KethaneVersionFile);$(GeodesicGridDir)GeodesicGrid.dll;@(ReferencePath->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))"
+          DestinationFolder="$(KSPGameData)\Plugins" />
+
+    <Message Importance="high" Text="Kethane $(Version) ($(Configuration)) installed in $(KSPGameData)" />
+  </Target>
+
 </Project>

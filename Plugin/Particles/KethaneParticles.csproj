@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Global settings, version and KSPDIR: see ..\..\Directory.Build.props -->
+
+  <ItemGroup>
+    <KSPReference Include="UnityEngine.PhysicsModule" />
+    <KSPReference Include="UnityEngine.ParticleSystemModule" />
+  </ItemGroup>
+
+</Project>

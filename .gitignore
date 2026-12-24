@@ -118,3 +118,6 @@ Thumbs.db
 /KethaneRelease/
 build_plugin.bat
 combine_files.bat
+
+# Visual Studio cache
+.vs/

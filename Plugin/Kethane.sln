@@ -1,9 +1,17 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio 2013
-VisualStudioVersion = 12.0.21005.1
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12511.8
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kethane", "Kethane\Kethane.csproj", "{8D1501AC-6C11-459B-9561-6CC5E3EC15FE}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Kethane", "Kethane\Kethane.csproj", "{8D1501AC-6C11-459B-9561-6CC5E3EC15FE}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "KethaneParticles", "Particles\KethaneParticles.csproj", "{FA1CEBE7-4EC2-4DB8-B566-63ABB1FC43E2}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{3C7B9E52-1F4A-4D8E-8B6C-5A2E9D0F7B34}"
+	ProjectSection(SolutionItems) = preProject
+		..\Directory.Build.props = ..\Directory.Build.props
+		..\Directory.Build.targets = ..\Directory.Build.targets
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,6 +23,10 @@ Global
 		{8D1501AC-6C11-459B-9561-6CC5E3EC15FE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8D1501AC-6C11-459B-9561-6CC5E3EC15FE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8D1501AC-6C11-459B-9561-6CC5E3EC15FE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FA1CEBE7-4EC2-4DB8-B566-63ABB1FC43E2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FA1CEBE7-4EC2-4DB8-B566-63ABB1FC43E2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FA1CEBE7-4EC2-4DB8-B566-63ABB1FC43E2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FA1CEBE7-4EC2-4DB8-B566-63ABB1FC43E2}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

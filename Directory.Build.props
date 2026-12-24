@@ -1,0 +1,104 @@
+<Project>
+
+  <!--
+    Global settings for every project in this repository (Windows only):
+    Plugin\Kethane (Kethane.dll) and Plugin\Particles (KethaneParticles.dll).
+    Targets that go with them: Directory.Build.targets.
+    Per-assembly information (title, GUID, ...): each project's Properties\AssemblyInfo.cs.
+
+    Build:    dotnet build Plugin\Kethane.sln -c Release
+    Install:  dotnet build Plugin\Kethane\Kethane.csproj -c Release -t:Install
+              (copies plugins, parts and config into KSP's GameData\Kethane, like the old "make install")
+
+    Release reproduces the old Makefiles:
+      csc -highentropyva- -noconfig -nostdlib+ -t:library -optimize -debug -warnaserror+
+    Debug is the same, but without -optimize and with DEBUG;TRACE defined.
+
+    Tell the build where KSP is (the folder with KSP_x64.exe), in one of these ways:
+      - environment variable:  KSPDIR=D:\KSP\KSP 1.12
+      - command line:          dotnet build -p:KSPDIR="D:\KSP\KSP 1.12"
+      - a file KSPDIR.props.user next to this file (git-ignored), containing
+          <Project><PropertyGroup><KSPDIR>D:\KSP\KSP 1.12</KSPDIR></PropertyGroup></Project>
+
+    Kethane uses GeodesicGrid.dll from the GeodesicGrid repository, cloned next to this one.
+    Build GeodesicGrid.sln there first, in the same configuration (Debug or Release):
+      ..\GeodesicGrid\bin\<Configuration>\GeodesicGrid.dll   (override with -p:GeodesicGridDir=...)
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)KSPDIR.props.user" Condition="Exists('$(MSBuildThisFileDirectory)KSPDIR.props.user')" />
+
+  <!-- Global assembly information; the rest is in each project's Properties\AssemblyInfo.cs. -->
+  <PropertyGroup>
+    <Version>0.11.0</Version>
+    <Product>Kethane</Product>
+    <Company>MMI, Majiir</Company>
+    <Copyright>Copyright © Majiir 2012-2014</Copyright>
+    <!-- Keep the informational version a plain "0.11.0": KethaneData writes it into save games. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
+    <GenerateAssemblyDescriptionAttribute>false</GenerateAssemblyDescriptionAttribute>
+
+    <!-- KSP versions for Kethane.version (KSP-AVC / CKAN). Keep in step with Utilities\CompatibilityChecker.cs. -->
+    <KSPVersion>1.12.5</KSPVersion>
+    <KSPVersionMin>1.8.0</KSPVersionMin>
+    <KSPVersionMax>1.12.5</KSPVersionMax>
+  </PropertyGroup>
+
+  <!-- Compiler and output. -->
+  <PropertyGroup>
+    <TargetFramework>net481</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Configurations>Debug;Release</Configurations>
+    <Platforms>AnyCPU</Platforms>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Deterministic>true</Deterministic>
+    <DebugType>portable</DebugType>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <HighEntropyVA>false</HighEntropyVA>
+    <DisableImplicitFrameworkDefines>true</DisableImplicitFrameworkDefines>
+  </PropertyGroup>
+
+  <!-- Release: exactly the Makefile build (no defines; cleared again in Directory.Build.targets). -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Optimize>true</Optimize>
+    <DisableImplicitConfigurationDefines>true</DisableImplicitConfigurationDefines>
+  </PropertyGroup>
+
+  <!-- KSP: compile against KSP's own mscorlib/System, not .NET's. -->
+  <PropertyGroup>
+    <NoStdLib>true</NoStdLib>
+    <NoCompilerStandardLib>true</NoCompilerStandardLib>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <KSPManaged>$(KSPDIR)\KSP_x64_Data\Managed</KSPManaged>
+    <FrameworkPathOverride>$(KSPManaged)</FrameworkPathOverride>
+    <KSPGameData>$(KSPDIR)\GameData\Kethane</KSPGameData>
+  </PropertyGroup>
+
+  <!-- Paths in and next to this repository. -->
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <GeodesicGridDir Condition="'$(GeodesicGridDir)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\GeodesicGrid\bin\$(Configuration)'))\</GeodesicGridDir>
+  </PropertyGroup>
+
+  <!-- Nothing is copied next to our DLLs: KSP (or GameData) already has them all. -->
+  <ItemDefinitionGroup>
+    <Reference>
+      <Private>false</Private>
+    </Reference>
+    <ProjectReference>
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+
+  <!--
+    KSPReference: an assembly from KSP_x64_Data\Managed, by name.
+    Directory.Build.targets turns each one into a normal Reference.
+    These are SYSTEM and the common part of KSP/UNITY in both Makefiles.
+  -->
+  <ItemGroup>
+    <KSPReference Include="mscorlib;System;System.Core" />
+    <KSPReference Include="Assembly-CSharp;Assembly-CSharp-firstpass" />
+    <KSPReference Include="UnityEngine.CoreModule" />
+  </ItemGroup>
+
+</Project>

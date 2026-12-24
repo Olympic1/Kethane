@@ -1,0 +1,26 @@
+<Project>
+
+  <!-- Global targets for every project in this repository; settings are in Directory.Build.props. -->
+
+  <ItemGroup>
+    <Reference Include="@(KSPReference)" HintPath="$(KSPManaged)\%(Identity).dll" />
+  </ItemGroup>
+
+  <!-- <Name>-LICENSE.txt is embedded as <Name>.<Name>-LICENSE.txt, where LicenseSentinel reads it back. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\$(AssemblyName)-LICENSE.txt')">
+    <EmbeddedResource Include="$(AssemblyName)-LICENSE.txt" LogicalName="$(RootNamespace).$(AssemblyName)-LICENSE.txt" />
+  </ItemGroup>
+
+  <!-- Release: the SDK adds TRACE in its own props; the Makefiles defined nothing. -->
+  <Target Name="ClearDefineConstants" BeforeTargets="CoreCompile" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <DefineConstants></DefineConstants>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="CheckKSPDIR" BeforeTargets="ResolveProjectReferences;ResolveAssemblyReferences;CoreCompile">
+    <Error Condition="'$(KSPDIR)' == '' Or !Exists('$(KSPManaged)\Assembly-CSharp.dll')"
+           Text="KSP not found. Set KSPDIR to your KSP folder (the one with KSP_x64.exe), e.g. dotnet build -p:KSPDIR=&quot;D:\KSP\KSP 1.12&quot;. Currently KSPDIR='$(KSPDIR)'." />
+  </Target>
+
+</Project>
