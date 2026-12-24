@@ -25,15 +25,14 @@ namespace Kethane.UserInterface
         private BoundsMap bounds;
         private OverlayRenderer overlayRenderer;
 
-        private static GUIStyle centeredStyle = null;
-        private static GUIStyle minMaxStyle = null;
-        private static GUISkin defaultSkin = null;
-        private static Rect controlWindowPos = new Rect(0, 0, 160, 0);
         private static bool revealAll = false;
 
+        // the toolbar button is on; the window itself is only there in map view
         private static bool enable_control_window = false;
         private static bool hide_ui = false;
         private static ApplicationLauncherButton button;
+        // only where there is a map to show the overlay on
+        private const ApplicationLauncher.AppScenes buttonScenes = ApplicationLauncher.AppScenes.MAPVIEW | ApplicationLauncher.AppScenes.TRACKSTATION;
 
         private static readonly Color32 colorEmpty = Misc.Parse(SettingsManager.GetValue("ColorEmpty"), new Color32(128, 128, 128, 192));
         private static readonly Color32 colorUnknown = Misc.Parse(SettingsManager.GetValue("ColorUnknown"), new Color32(0, 0, 0, 128));
@@ -59,12 +58,59 @@ namespace Kethane.UserInterface
             hide_ui = false;
         }
 
+        // Set when a detector (and not the player) switched the overlay on.
+        private static bool shownByScan = false;
+
         static MapOverlay()
         {
-            controlWindowPos.x = Misc.Parse(SettingsManager.GetValue("WindowLeft"), 200f);
-            controlWindowPos.y = Misc.Parse(SettingsManager.GetValue("WindowTop"), 200f);
-            ShowOverlay = Misc.Parse(SettingsManager.GetValue("ShowOverlay"), true);
+            // Like the stock resource map, the overlay always starts hidden.
             SelectedResource = "Kethane";
+        }
+
+        // Show the overlay when a detector is activated
+        internal static bool AutoShow
+        {
+            get { return Misc.Parse(SettingsManager.GetValue("ShowMapWhenScanning"), true); }
+            set
+            {
+                // the toggle also calls back when it is only synchronized
+                if (AutoShow != value) { SettingsManager.SetValue("ShowMapWhenScanning", value); }
+            }
+        }
+
+        internal static bool DebugEnabled { get { return debugEnabled; } }
+        internal static bool RevealAll { get { return revealAll; } }
+        internal static int ResourceCount { get { return KethaneController.ResourceDefinitions.Count(); } }
+
+        // needs a body and a resource, which are only there once the overlay was shown
+        internal bool HasBody { get { return body != null && resource != null && resource.Resource == SelectedResource && KethaneData.Current != null; } }
+        internal string BodyName { get { return body != null ? body.name : "(none)"; } }
+
+        internal static void SelectNextResource(int step)
+        {
+            var defs = KethaneController.ResourceDefinitions.Select(d => d.Resource).ToList();
+            if (defs.Count == 0) { return; }
+            var index = Math.Max(0, defs.IndexOf(SelectedResource));
+            SelectedResource = defs[(index + step + defs.Count) % defs.Count];
+        }
+
+        // The player switched a detector of the active vessel on or off.
+        // The overlay follows, unless the player had already opened it.
+        internal static void OnScanningChanged(bool scanning)
+        {
+            if (scanning)
+            {
+                if (AutoShow && !ShowOverlay)
+                {
+                    ShowOverlay = true;
+                    shownByScan = true;
+                }
+            }
+            else if (shownByScan)
+            {
+                ShowOverlay = false;
+                shownByScan = false;
+            }
         }
 
         public static Cell GetCellUnder(CelestialBody body, Vector3 worldPosition)
@@ -87,6 +133,8 @@ namespace Kethane.UserInterface
             GameObject.DontDestroyOnLoad(this);
 
             GameEvents.onGUIApplicationLauncherReady.Add(OnGUIAppLauncherReady);
+            GameEvents.onGameSceneLoadRequested.Add(OnGameSceneLoadRequested);
+            if (ApplicationLauncher.Ready) { OnGUIAppLauncherReady(); }
             GameEvents.onHideUI.Add (onHideUI);
             GameEvents.onShowUI.Add (onShowUI);
 
@@ -99,21 +147,23 @@ namespace Kethane.UserInterface
             if (node == null) { return; }
             foreach (var body in FlightGlobals.Bodies)
             {
-                double result;
-                if (double.TryParse(node.GetValue(body.name), out result))
-                {
-                    bodyRadii[body] = result;
-                }
+                var radius = Misc.Parse(node.GetValue(body.name), 0.0);
+                if (radius > 0) { bodyRadii[body] = radius; }
             }
         }
 
         public void OnDestroy()
         {
-            SettingsManager.SetValue("ShowOverlay", ShowOverlay);
-            SettingsManager.SetValue("WindowLeft", MapOverlay.controlWindowPos.x);
-            SettingsManager.SetValue("WindowTop", MapOverlay.controlWindowPos.y);
             SettingsManager.Save();
 
+            MapWindow.Close();
+            if (button != null && ApplicationLauncher.Instance != null)
+            {
+                ApplicationLauncher.Instance.RemoveModApplication(button);
+            }
+            button = null;
+
+            GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
             GameEvents.onGUIApplicationLauncherReady.Remove(OnGUIAppLauncherReady);
             GameEvents.onHideUI.Remove (onHideUI);
             GameEvents.onShowUI.Remove (onShowUI);
@@ -122,12 +172,59 @@ namespace Kethane.UserInterface
 
         void OnGUIAppLauncherReady()
         {
-            if (ApplicationLauncher.Ready && button == null)
+            if (!ApplicationLauncher.Ready) { return; }
+            if (button == null)
             {
                 var tex = GameDatabase.Instance.GetTexture("Kethane/toolbar", false);
-                button = ApplicationLauncher.Instance.AddModApplication(null, null, null, null, null, null, ApplicationLauncher.AppScenes.MAINMENU | ApplicationLauncher.AppScenes.MAPVIEW | ApplicationLauncher.AppScenes.TRACKSTATION, tex);
-                button.onTrue = button_OnTrue;
-                button.onFalse = button_OnFalse;
+                button = ApplicationLauncher.Instance.AddModApplication(button_OnTrue, button_OnFalse, null, null, null, null, buttonScenes, tex);
+            }
+            else
+            {
+                // When the toolbar moves between the top and the bottom of the
+                // screen (main menu to space center, for example), KSP rebuilds
+                // it and shows every button again, also the hidden ones, while
+                // it still thinks they are hidden. Show it officially first,
+                // so that hiding it really does something.
+                button.VisibleInScenes = ApplicationLauncher.AppScenes.ALWAYS;
+                button.VisibleInScenes = buttonScenes;
+            }
+        }
+
+        // Every scene starts with the window closed and the button off.
+        void OnGameSceneLoadRequested(GameScenes scene)
+        {
+            MapWindow.Close();
+            enable_control_window = false;
+            if (button != null) { button.SetFalse(false); }
+            hoverCell = null;
+            if (scene == GameScenes.MAINMENU)
+            {
+                ShowOverlay = false;
+                shownByScan = false;
+                revealAll = false;
+            }
+        }
+
+        // Escape closed the window: switch the button off too
+        static void onWindowClosedByGame()
+        {
+            enable_control_window = false;
+            if (button != null) { button.SetFalse(false); }
+        }
+
+        private void updateWindow()
+        {
+            var isMap = (HighLogic.LoadedScene == GameScenes.FLIGHT || HighLogic.LoadedScene == GameScenes.TRACKSTATION)
+                && MapView.MapIsEnabled && MapView.MapCamera != null;
+            if (enable_control_window && isMap)
+            {
+                MapWindow.Open(this, onWindowClosedByGame);
+                MapWindow.SetVisible(!hide_ui);
+                MapWindow.Update();
+            }
+            else
+            {
+                MapWindow.Close();
             }
         }
 
@@ -138,6 +235,12 @@ namespace Kethane.UserInterface
 
         public void Update()
         {
+            updateWindow();
+            hoverCell = null;
+
+            // switched off by hand: the next scan may show it again
+            if (!ShowOverlay) { shownByScan = false; }
+
             if (HighLogic.LoadedScene != GameScenes.FLIGHT && HighLogic.LoadedScene != GameScenes.TRACKSTATION)
             {
                 overlayRenderer.IsVisible = false;
@@ -150,6 +253,8 @@ namespace Kethane.UserInterface
                 return;
             }
 
+            // deposits may have changed (drilling, replenishing) while it was hidden
+            var justShown = !overlayRenderer.IsVisible;
             overlayRenderer.IsVisible = true;
 
             var target = MapView.MapCamera.target;
@@ -184,6 +289,14 @@ namespace Kethane.UserInterface
                 SelectedResource = resource.Resource;
                 refreshCellColors();
             }
+            else if (justShown)
+            {
+                refreshCellColors();
+            }
+
+            // no tooltip for what is behind a window, or in free camera, where
+            // the mouse is hidden in the middle of the screen
+            if (CameraMouseLook.MouseLocked || StockUI.IsPointerOver()) { return; }
 
             var ray = PlanetariumCamera.Camera.ScreenPointToRay(Input.mousePosition);
             hoverCell = Cell.Raycast(ray, KethaneData.GridLevel, bounds, heightAt, gameObject.transform);
@@ -191,12 +304,13 @@ namespace Kethane.UserInterface
 
         public void RefreshCellColor(Cell cell, CelestialBody body)
         {
-            if (body != this.body) { return; }
+            if (body != this.body || resource == null) { return; }
             overlayRenderer.SetCellColor(cell, getCellColor(cell, body, KethaneData.Current));
         }
 
         private void refreshCellColors()
         {
+            if (!HasBody) { return; }
             var data = KethaneData.Current;
             var colors = new CellMap<Color32>(KethaneData.GridLevel, c => getCellColor(c, body, data));
             overlayRenderer.SetCellColors(colors);
@@ -238,63 +352,32 @@ namespace Kethane.UserInterface
         {
             if (HighLogic.LoadedScene != GameScenes.FLIGHT && HighLogic.LoadedScene != GameScenes.TRACKSTATION) { return; }
 
-            if (hide_ui) { return; }
+            if (hide_ui || !ShowOverlay || hoverCell == null) { return; }
 
-            if (!MapView.MapIsEnabled || MapView.MapCamera == null) { return; }
+            if (!MapView.MapIsEnabled || MapView.MapCamera == null || !HasBody) { return; }
 
             if (skin == null)
             {
-                GUI.skin = null;
-                skin = (GUISkin)GameObject.Instantiate(GUI.skin);
+                skin = (GUISkin)GameObject.Instantiate(HighLogic.Skin);
 
                 var window = skin.window;
-                window.padding = new RectOffset(6, 6, 20, 6);
-                window.fontSize = 10;
+                window.padding = new RectOffset(8, 8, 22, 8);
+                window.fontSize = 12;
                 skin.window = window;
 
                 var label = skin.label;
                 label.margin = new RectOffset(1, 1, 1, 1);
                 label.padding = new RectOffset(1, 1, 1, 1);
-                label.fontSize = 10;
+                label.fontSize = 12;
+                label.wordWrap = false;
                 skin.label = label;
             }
 
             GUI.skin = skin;
 
-            if (hoverCell != null && ShowOverlay)
-            {
-                var mouse = Event.current.mousePosition;
-                var position = new Rect(mouse.x + 16, mouse.y + 4, 160, 32);
-                GUILayout.Window(12359, position, mouseWindow, "Resource Info");
-            }
-
-            if (defaultSkin == null)
-            {
-                GUI.skin = null;
-                defaultSkin = (GUISkin)GameObject.Instantiate(GUI.skin);
-            }
-
-            if (centeredStyle == null)
-            {
-                centeredStyle = new GUIStyle(GUI.skin.GetStyle("Label"));
-                centeredStyle.alignment = TextAnchor.MiddleCenter;
-            }
-
-            if (minMaxStyle == null)
-            {
-                minMaxStyle = new GUIStyle(GUI.skin.button);
-                minMaxStyle.contentOffset = new Vector2(-1, 0);
-            }
-
-            if (button == null || !enable_control_window) { return; }
-
-            GUI.skin = defaultSkin;
-            var oldBackground = GUI.backgroundColor;
-            GUI.backgroundColor = XKCDColors.Green;
-
-            controlWindowPos = GUILayout.Window(12358, controlWindowPos, controlWindow, "Kethane Scan Map");
-
-            GUI.backgroundColor = oldBackground;
+            var mouse = Event.current.mousePosition;
+            var position = new Rect(mouse.x + 16, mouse.y + 4, 180, 32);
+            GUILayout.Window(12359, position, mouseWindow, "Resource Info");
         }
 
         private void mouseWindow(int windowId)
@@ -334,73 +417,29 @@ namespace Kethane.UserInterface
             GUILayout.EndVertical();
         }
 
-        private void controlWindow(int windowID)
+        // the toggle also calls back when it is only synchronized
+        internal void SetRevealAll(bool reveal)
         {
-            GUILayout.BeginVertical();
-
-            GUILayout.BeginHorizontal();
-
-            var defs = KethaneController.ResourceDefinitions.Select(d => d.Resource).ToList();
-
-            GUI.enabled = defs.Count > 1;
-            if (GUILayout.Button("◀", GUILayout.ExpandWidth(false)))
-            {
-                SelectedResource = defs.LastOrDefault(s => s.CompareTo(SelectedResource) < 0) ?? defs.Last();
-            }
-            GUI.enabled = true;
-
-            GUILayout.Label(SelectedResource, centeredStyle, GUILayout.ExpandWidth(true));
-
-            GUI.enabled = defs.Count > 1;
-            if (GUILayout.Button("▶", GUILayout.ExpandWidth(false)))
-            {
-                SelectedResource = defs.FirstOrDefault(s => s.CompareTo(SelectedResource) > 0) ?? defs.First();
-            }
-            GUI.enabled = true;
-
-            GUILayout.EndHorizontal();
-
-            ShowOverlay = GUILayout.Toggle(ShowOverlay, "Show Grid Overlay");
-
-            if (debugEnabled)
-            {
-                var vessel = FlightGlobals.ActiveVessel;
-                if (vessel != null && vessel.mainBody != body) { vessel = null; }
-
-                GUILayout.BeginVertical(GUI.skin.box);
-
-                if (revealAll != GUILayout.Toggle(revealAll, "Reveal Unscanned Cells"))
-                {
-                    revealAll = !revealAll;
-                    refreshCellColors();
-                }
-
-                if (GUILayout.Button("Reset " + (body ? body.name : "[null]") + " Data"))
-                {
-                    KethaneData.Current[resource.Resource].ResetBodyData(body);
-                    refreshCellColors();
-                }
-
-                if (GUILayout.Button("Reset Generator Config"))
-                {
-                    KethaneData.Current.ResetGeneratorConfig(resource);
-                    refreshCellColors();
-                }
-
-                if (GUILayout.Button("Export Data (" + (revealAll ? "All" : "Scanned") + ")"))
-                {
-                    export();
-                }
-
-                GUILayout.EndVertical();
-            }
-
-            GUILayout.EndVertical();
-
-            GUI.DragWindow(new Rect(0, 0, controlWindowPos.width, controlWindowPos.height));
+            if (revealAll == reveal) { return; }
+            revealAll = reveal;
+            refreshCellColors();
         }
 
-        private static void export()
+        internal void ResetBodyData()
+        {
+            if (!HasBody) { return; }
+            KethaneData.Current[resource.Resource].ResetBodyData(body);
+            refreshCellColors();
+        }
+
+        internal void ResetGeneratorConfig()
+        {
+            if (!HasBody) { return; }
+            KethaneData.Current.ResetGeneratorConfig(resource);
+            refreshCellColors();
+        }
+
+        internal static void Export()
         {
             var sb = new StringBuilder();
 

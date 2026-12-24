@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <KSPReference Include="KSPAssets" />
-    <KSPReference Include="UnityEngine;UnityEngine.UI" />
+    <KSPReference Include="UnityEngine;UnityEngine.UI;UnityEngine.UIModule" />
     <KSPReference Include="UnityEngine.AnimationModule" />
     <KSPReference Include="UnityEngine.PhysicsModule" />
     <KSPReference Include="UnityEngine.IMGUIModule" />

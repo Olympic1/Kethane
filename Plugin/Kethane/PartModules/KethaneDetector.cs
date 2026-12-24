@@ -8,8 +8,11 @@ using Kethane.VesselModules;
 
 namespace Kethane.PartModules
 {
-    public class KethaneDetector : PartModule
+    public class KethaneDetector : PartModule, IResourceConsumer
     {
+        private const string groupName = "KethaneDetector";
+        private const string groupTitle = "Kethane Detector";
+
         public static bool ScanningSound
         {
             get { return Misc.Parse(SettingsManager.GetValue("ScanningSound"), true); }
@@ -33,22 +36,28 @@ namespace Kethane.PartModules
         internal List<string> resources;
 		internal KethaneProtoDetector scanner;
 
-        [KSPEvent(guiActive = true, guiName = "Activate Detector", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Activate Detector", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void EnableDetection()
         {
-            IsDetecting = true;
+            SetDetecting(true);
+        }
+
+        private void SetDetecting(bool detecting)
+        {
+            IsDetecting = detecting;
 			if (scanner != null) {
 				scanner.IsDetecting = IsDetecting;
+			}
+			// the resource map follows the detectors of the active vessel
+			if (vessel != null && vessel == FlightGlobals.ActiveVessel) {
+				MapOverlay.OnScanningChanged(vessel.FindPartModulesImplementing<KethaneDetector>().Any(d => d.IsDetecting));
 			}
         }
 
-        [KSPEvent(guiActive = true, guiName = "Deactivate Detector", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Deactivate Detector", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void DisableDetection()
         {
-            IsDetecting = false;
-			if (scanner != null) {
-				scanner.IsDetecting = IsDetecting;
-			}
+            SetDetecting(false);
         }
 
         [KSPAction("Activate Detector")]
@@ -66,26 +75,33 @@ namespace Kethane.PartModules
         [KSPAction("Toggle Detector")]
         public void ToggleDetectionAction(KSPActionParam param)
         {
-            IsDetecting = !IsDetecting;
-			if (scanner != null) {
-				scanner.IsDetecting = IsDetecting;
-			}
+            SetDetecting(!IsDetecting);
         }
 
-        [KSPEvent(guiActive = true, guiName = "Enable Scan Tone", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Enable Scan Tone", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void EnableSounds()
         {
             ScanningSound = true;
         }
 
-        [KSPEvent(guiActive = true, guiName = "Disable Scan Tone", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Disable Scan Tone", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void DisableSounds()
         {
             ScanningSound = false;
         }
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Status")]
+        [KSPField(isPersistant = false, guiActive = true, guiName = "Status", groupName = groupName, groupDisplayName = groupTitle)]
         public string Status;
+
+        public override string GetModuleDisplayName()
+        {
+            return groupTitle;
+        }
+
+        public List<PartResourceDefinition> GetConsumedResources()
+        {
+            return PartExtensions.GetDefinitions(PowerConsumption > 0 ? "ElectricCharge" : null);
+        }
 
         public override string GetInfo()
         {

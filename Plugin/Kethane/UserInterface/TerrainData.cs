@@ -28,7 +28,9 @@ namespace Kethane.UserInterface
         private TerrainData(CelestialBody body)
         {
             if (body.pqsController == null) { throw new ArgumentException("Body doesn't have a PQS controller"); }
+            var timer = System.Diagnostics.Stopwatch.StartNew();
             heightRatios = new CellMap<float>(KethaneData.GridLevel, c => (float)(body.pqsController.GetSurfaceHeight(c.Position) / body.pqsController.radius));
+            UnityEngine.Debug.Log(String.Format("[Kethane] Terrain heights of {0} read ({1}ms)", body.name, timer.ElapsedMilliseconds));
         }
 
         public float GetHeightRatio(Cell cell)
