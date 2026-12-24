@@ -6,6 +6,9 @@
     Targets that go with them: Directory.Build.targets.
     Per-assembly information (title, GUID, ...): each project's Properties\AssemblyInfo.cs.
 
+    Everything at once, GeodesicGrid included: Plugin\Install.cmd [Debug or Release] [KSP folder]
+
+    Run these from the root of the repository:
     Build:    dotnet build Plugin\Kethane.sln -c Release
     Install:  dotnet build Plugin\Kethane\Kethane.csproj -c Release -t:Install
               (copies plugins, parts and config into KSP's GameData\Kethane, like the old "make install")
@@ -22,7 +25,7 @@
 
     Kethane uses GeodesicGrid.dll from the GeodesicGrid repository, cloned next to this one.
     Build GeodesicGrid.sln there first, in the same configuration (Debug or Release):
-      ..\GeodesicGrid\bin\<Configuration>\GeodesicGrid.dll   (override with -p:GeodesicGridDir=...)
+      ..\..\GeodesicGrid\bin\<Configuration>\GeodesicGrid.dll   (override with -p:GeodesicGridDir=...)
   -->
   <Import Project="$(MSBuildThisFileDirectory)KSPDIR.props.user" Condition="Exists('$(MSBuildThisFileDirectory)KSPDIR.props.user')" />
 
@@ -76,8 +79,8 @@
 
   <!-- Paths in and next to this repository. -->
   <PropertyGroup>
-    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
-    <GeodesicGridDir Condition="'$(GeodesicGridDir)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\GeodesicGrid\bin\$(Configuration)'))\</GeodesicGridDir>
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))\</RepoRoot>
+    <GeodesicGridDir Condition="'$(GeodesicGridDir)' == ''">$([System.IO.Path]::GetFullPath('$(RepoRoot)..\GeodesicGrid\bin\$(Configuration)'))\</GeodesicGridDir>
   </PropertyGroup>
 
   <!-- Nothing is copied next to our DLLs: KSP (or GameData) already has them all. -->

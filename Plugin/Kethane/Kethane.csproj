@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Global settings, version and KSPDIR: see ..\..\Directory.Build.props -->
+  <!-- Global settings, version and KSPDIR: see ..\Directory.Build.props -->
 
   <ItemGroup>
     <!-- Every .cs file is compiled, except this one: it drove the legacy Unity particles,
@@ -31,7 +31,7 @@
 
   <Target Name="CheckGeodesicGrid" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(GeodesicGridDir)GeodesicGrid.dll')"
-           Text="GeodesicGrid.dll not found in '$(GeodesicGridDir)'. Build ..\GeodesicGrid\GeodesicGrid.sln first in the same configuration ($(Configuration)), or pass -p:GeodesicGridDir=..." />
+           Text="GeodesicGrid.dll not found in '$(GeodesicGridDir)'. Build GeodesicGrid.sln (in the GeodesicGrid repository next to this one) first in the same configuration ($(Configuration)), or pass -p:GeodesicGridDir=..." />
   </Target>
 
   <!-- Kethane.version for KSP-AVC and CKAN, next to Kethane.dll. Version and KSP versions: Directory.Build.props. -->
