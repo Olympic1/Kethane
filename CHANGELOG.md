@@ -1,0 +1,135 @@
+# Changelog
+
+Changes that matter to players come first; changes for modders and developers are at the end of each version.
+
+## Unreleased
+
+For KSP 1.8 to 1.12.5, all changes since 0.11.0.
+
+### Before you update an existing save
+
+- Vessels in flight keep the tank contents they were launched with.
+- Several parts moved to another tech node. In a career they may be locked, or have to be bought again.
+- A KE-J65 turbine that is already in flight loses its saved engine state (it may have to be activated again).
+- The resource map is now hidden until you switch it on or start scanning.
+
+### Added
+
+- **Engineer bonus:** an engineer on board makes drills and converters work 5% (no stars) to 30% (five stars) faster. A converter does not use more electric charge for it. Unlike the stock equipment, there is no penalty without an engineer.
+- **Status in the right-click menu:**
+  - Drills show why they do not work ("No Ground Contact", "No Deposit", "Insufficient Power", "Tanks Full") and their current extraction rate.
+  - Converters show how fast they run, whether they are cooling down, and which resource is missing or full.
+  - The generator shows whether it is running, idle or out of Kethane.
+- The controls of drills, converters, detectors and the generator are grouped in the right-click menu.
+- Kethane can be jettisoned from the tanks, and drained with the stock drain valve.
+- Parts up to 1.25 m can be moved with EVA construction. The KE-TE15, KE-X130, KE-S210 and the Kerbal Unreconstitutionator also fit in an inventory.
+- The stock engineer's report knows what the Kethane parts consume.
+- Contracts that ask for an engineer with resource converters now count the Kethane converters too.
+- Search tags in the editor. The tanks, generator and turbine moved to the matching stock categories.
+
+### Changed
+
+#### Map and toolbar
+
+- The toolbar window has the stock look. It can also switch the scan tone on and off. It has a Close button, remembers its position, and keeps clicks away from the map behind it.
+- The resource map starts hidden, like the stock one. It appears when you activate a detector and disappears when you deactivate it; turn this off with "Show map when scanning starts".
+- The window closes when you go to another scene.
+- The toolbar button is only there in map view and the tracking station. It no longer appears in the main menu, where it did nothing.
+
+#### Balance
+
+- Costs, masses and tech nodes now follow comparable stock parts. The unlock cost used to be 50 for every part.
+- Tank contents match the size of the models, with the same ratio between empty and full mass as stock tanks (the small KE-TE15 is a bit heavier).
+
+| Part | Tech node | Unlock cost | Cost | Mass (t) | Kethane |
+|---|---|---|---|---|---|
+| KE-TE15 tank | precisionEngineering → miniaturization | 500 | 175 → 50 | 0.1 → 0.015 | 150 → 50 |
+| KE-TM30 tank | generalConstruction → advRocketry | 1600 | 710 → 400 | 0.25 | 1000 |
+| KE-TL10 tank | fuelSystems | 3200 | 1520 → 600 | 0.625 → 0.375 | 2000 → 1500 |
+| KE-TL20 tank | fuelSystems | 5600 | 2990 → 1400 | 1 → 0.95 | 4000 → 3800 |
+| KE-TL40 tank | heavierRocketry → advFuelSystems | 10000 | 5880 → 2600 | 1.75 | 8000 → 7000 |
+| KE-TL80 tank | heavierRocketry → largeVolumeContainment | 20000 | 11560 → 5000 | 3.25 → 3.5 | 16000 → 14000 |
+| KE-X130 drill | advConstruction → specializedConstruction | 4500 | 2350 → 1500 | 1 → 0.5 | |
+| KE-X270 drill | advMetalworks | 15000 | 6450 → 5000 | 4 → 2 | |
+| KE-C090 converter | fuelSystems → advFuelSystems | 6000 | 2150 → 2000 | 0.5 → 1 | |
+| KE-C190 converter | veryHeavyRocketry → advScienceTech | 22000 | 11350 → 9000 | 2 → 3 | |
+| KE-G35 generator | experimentalElectrics → specializedElectrics | 14000 | 1900 → 4800 | 0.3 → 0.75 | |
+| KE-S210 detector | scienceTech → advExploration | 2400 | 850 → 800 | 0.075 | |
+| KE-S110 detector | electronics → scienceTech | 6000 | 2400 → 2000 | 0.5 → 0.3 | |
+| KE-J65 turbine | aerospaceTech | 24000 | 4890 → 5500 | 1.75 → 2 | |
+| Kerbal Unreconstitutionator | spaceExploration | 666 | 666 | 0.03 | |
+
+- **KE-C190 converter:** makes rocket fuel at a lower rate, from 40 Kethane/s (was 215) and 80 electric charge/s (was 165).
+- **KE-J65 turbine:**
+  - Thrust depends on speed and air density. It is much weaker in thin air, and fades out towards Mach 3.
+  - It burns about four times as much Kethane at full thrust. Intake air used to count as fuel, which made it far too efficient.
+  - It produces less heat, and uses the newer stock engine effects.
+- The KE-TM30 tank is no longer nearly indestructible: crash tolerance 70 → 6 m/s.
+
+### Fixed
+
+#### Scanning and map
+
+- Detectors now work with the "Infinite Electricity" cheat.
+- Detectors no longer drain or charge batteries that you locked.
+- A scanning vessel that you fly away from keeps using and charging its own batteries. They used to stay as they were when it went out of range.
+- Solar panels of a scanning vessel far away work according to its place in the sun. They gave nothing for good if you had left the vessel in the shadow.
+- The overlay shows the current contents of the deposits every time you open it.
+- The KE-S110 no longer turns the wrong way around when it passes its starting direction.
+- Opening KerbNet or the map no longer gives errors when a resource or body is unknown.
+- The scan tone setting is saved when you quit the game.
+- The scanning tutorial no longer slows the game down by counting every cell in every frame.
+
+#### Drills
+
+- A drill takes Kethane from the cell under the drill itself, not from the one under the middle of the vessel.
+- A drill that was saved while deployed keeps turning after loading.
+- The gas effect works for every resource a drill can extract, not only for Kethane.
+- An empty deposit no longer gives off gas.
+
+#### Converters and generator
+
+- Converters now work with the "Infinite Electricity" cheat when the batteries are empty.
+- Converters and the generator use no resources with the "Infinite Propellant" cheat.
+- The generator's exhaust is back; it caused an error in every frame.
+- The generator no longer breaks on a vessel without batteries.
+- The generator reacts immediately to time warp, and no longer burns Kethane for charge that does not fit in the batteries.
+- The heat sinks of the KE-C190 use the temperature of their own planet or moon and their real orientation, and no longer start at absolute zero.
+
+#### Particles
+
+- Particles no longer keep building up pressure, which pushed them away harder and harder.
+- Particles spread to all sides instead of always to the same side.
+- Drilling effects stop when the drill is destroyed, move along with the vessel, and stay above the ground in every direction.
+
+#### Other
+
+- The settings moved to `GameData/Kethane/PluginData/settings.cfg`; your current file is moved along. Changing a setting no longer makes ModuleManager apply all patches again at the next start.
+- Settings and configs are read correctly on computers that use a decimal comma.
+- A deposit configured with `CanReplenish` now really replenishes. It is still off by default.
+- A missing tutorials folder no longer causes an error at startup.
+- Warnings about a wrong installation or incompatible mods appear in the middle of the screen.
+- Fewer needless messages in the log.
+
+### For modders and developers
+
+- The Kethane and KIntakeAir resources have the newer stock fields, such as display name, abbreviation, heat capacity and drain settings. Density and price are unchanged.
+- `KethaneExtractor` and `KethaneConverter` have a new field `SpecialistBonus`: the extra speed per engineer level, 0.05 by default. Set it to 0 to turn the bonus off.
+- The turbine uses `ModuleEnginesFX` instead of `ModuleEngines`; patches for it may need an update.
+- The drills use the emitter format of the new particle system. Several particle settings that were ignored or mixed up now work, including `lifetimeLoss`, `size` and `outside`.
+- The build uses SDK-style projects on .NET Framework 4.8.1 and only runs on Windows. The makefiles are gone; `Plugin/Install.cmd` builds and installs everything at once, and `Plugin/Directory.Build.props` has the details.
+
+## 0.11.0
+
+By Bill Currie (taniwha), 2022.
+
+- Works with KSP 1.8 to 1.12.
+- New particle system for the drilling effects, in its own DLL so that other mods can use it. Unity had removed support for the old one.
+- Station contracts no longer ask for drills.
+- The old drills are properly hidden in the editor.
+- The overlay in the main menu waits for Kopernicus when that is installed.
+- One asset bundle for all platforms.
+
+## 0.10.3 and older
+
+See the [commit history](https://github.com/taniwha/Kethane/commits/master).
