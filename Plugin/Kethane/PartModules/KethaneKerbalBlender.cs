@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using System.Linq;
 
 namespace Kethane.PartModules
 {
@@ -12,7 +9,7 @@ namespace Kethane.PartModules
         {
             var vessel = FlightGlobals.ActiveVessel;
             if (!vessel.isEVA) { return; }
-            if (vessel.GetVesselCrew()[0].isBadass)
+            if (vessel.GetVesselCrew().Any(k => k.isBadass))
             {
                 vessel.rootPart.explosionPotential = 10000;
             }

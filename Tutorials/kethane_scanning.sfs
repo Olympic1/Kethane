@@ -60,7 +60,7 @@ GAME
 			MissingCrewsRespawn = True
 		}
 	}
-    SCENARIO
+	SCENARIO
 	{
 		name = KethaneScanningTutorial
 		scene = 7

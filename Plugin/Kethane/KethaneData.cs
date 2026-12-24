@@ -50,12 +50,12 @@ namespace Kethane
             foreach (var resource in KethaneController.ResourceDefinitions)
             {
                 var resourceName = resource.Resource;
-                var resourceNode = resourceNodes.SingleOrDefault(n => n.GetValue("Resource") == resourceName) ?? new ConfigNode();
+                var resourceNode = resourceNodes.FirstOrDefault(n => n.GetValue("Resource") == resourceName) ?? new ConfigNode();
                 resources[resourceName] = Kethane.ResourceData.Load(resource, resourceNode);
             }
 
             timer.Stop();
-            Debug.LogWarning(String.Format("Kethane deposits loaded ({0}ms)", timer.ElapsedMilliseconds));
+            Debug.Log(String.Format("[Kethane] Deposits loaded ({0}ms)", timer.ElapsedMilliseconds));
 			if (UserInterface.MapOverlay.Instance != null) {
 				UserInterface.MapOverlay.Instance.ClearBody ();
 			}
@@ -76,18 +76,20 @@ namespace Kethane
             }
 
             timer.Stop();
-            Debug.LogWarning(String.Format("Kethane deposits saved ({0}ms)", timer.ElapsedMilliseconds));
+            Debug.Log(String.Format("[Kethane] Deposits saved ({0}ms)", timer.ElapsedMilliseconds));
         }
 
 		public override void OnAwake ()
 		{
 			Current = this;
-			Debug.LogFormat("[KethaneData] OnAwake");
 		}
 
 		void OnDestroy ()
 		{
-			Current = null;
+			// the next scene's instance may already be there
+			if (Current == this) {
+				Current = null;
+			}
 		}
     }
 }

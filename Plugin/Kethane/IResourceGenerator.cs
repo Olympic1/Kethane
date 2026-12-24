@@ -1,5 +1,4 @@
 ﻿using GeodesicGrid;
-using System;
 
 namespace Kethane
 {
@@ -30,7 +29,7 @@ namespace Kethane
             public double MaxQuantity { get { return 0; } }
             public ConfigNode Save() { return new ConfigNode(); }
             public double? GetQuantity(Cell cell) { return null; }
-            public double Extract(Cell cell, double amount) { throw new Exception("No deposit here"); }
+            public double Extract(Cell cell, double amount) { return 0; }
         }
     }
 }

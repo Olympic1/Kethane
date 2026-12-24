@@ -40,6 +40,7 @@ namespace Kethane.Scenarios
         private const string lockName = "KethaneScanningTutorialLock";
 
         private float surfaceCoverage = 0;
+        private float nextCoverageUpdate = 0;
         private DialogGUILabel surfaceCoverageLabel;
 
         protected override void OnTutorialSetup()
@@ -82,7 +83,7 @@ namespace Kethane.Scenarios
 
 			grid.SetDialog(new MultiOptionDialog("", "", "", null, dRect,
 												new DialogGUIVerticalLayout(true),
-												new DialogGUILabel("Here we are in the map view. The cellular grid around the Mun will display resource scan data once we've collected it.\n\nYou can hide the grid or switch to other resources (if you have other resource mods installed) using the green window. (It might be hidden under this one.) The grid will appear around whatever planet or moon you're focused on, so you can view scan data from anywhere in the system.\n\nTake a moment to get comfortable with the grid controls and we'll continue when you're ready."),
+												new DialogGUILabel("Here we are in the map view. The cellular grid around the Mun will display resource scan data once we've collected it.\n\nYou can hide the grid or switch to other resources (if you have other resource mods installed) in the Kethane window. Open it with the hexagon button in the toolbar. The grid will appear around whatever planet or moon you're focused on, so you can view scan data from anywhere in the system.\n\nTake a moment to get comfortable with the grid controls and we'll continue when you're ready."),
 												new DialogGUIButton("Next", delegate { Tutorial.GoToNextPage(); }, true)));
 
             grid.OnLeave = s =>
@@ -200,7 +201,13 @@ namespace Kethane.Scenarios
 
             timewarp.OnUpdate = () =>
             {
-                surfaceCoverage = (float)Cell.AtLevel(KethaneData.GridLevel).Count(c => KethaneData.Current["Kethane"][FlightGlobals.currentMainBody].IsCellScanned(c)) / Cell.CountAtLevel(KethaneData.GridLevel);
+                // counting all the cells is slow, so not in every frame
+                if (Time.realtimeSinceStartup < nextCoverageUpdate || KethaneData.Current == null) { return; }
+                nextCoverageUpdate = Time.realtimeSinceStartup + 0.5f;
+
+                var data = KethaneData.Current.GetBodyData("Kethane", FlightGlobals.currentMainBody);
+                if (data == null) { return; }
+                surfaceCoverage = (float)Cell.AtLevel(KethaneData.GridLevel).Count(c => data.IsCellScanned(c)) / Cell.CountAtLevel(KethaneData.GridLevel);
             };
 
             timewarp.SetAdvanceCondition( delegate

@@ -20,8 +20,10 @@ namespace Kethane.Utilities
             {
                 path = Path.ChangeExtension(path, null);
             }
-            var text = new StreamReader(assembly.GetManifestResourceStream("Kethane.Kethane-LICENSE.txt")).ReadToEnd();
-            File.WriteAllText(path + "-LICENSE.txt", text);
+            using (var reader = new StreamReader(assembly.GetManifestResourceStream("Kethane.Kethane-LICENSE.txt")))
+            {
+                File.WriteAllText(path + "-LICENSE.txt", reader.ReadToEnd());
+            }
         }
     }
 }
