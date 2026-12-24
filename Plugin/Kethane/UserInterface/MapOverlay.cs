@@ -172,7 +172,16 @@ namespace Kethane.UserInterface
 
             if (bodyChanged || resource == null || resource.Resource != SelectedResource)
             {
-                resource = KethaneController.ResourceDefinitions.Where(r => r.Resource == SelectedResource).Single();
+                // fall back to the first resource if the selected one is not
+                // defined (e.g. Kethane itself was patched out)
+                var definitions = KethaneController.ResourceDefinitions;
+                resource = definitions.FirstOrDefault(r => r.Resource == SelectedResource) ?? definitions.FirstOrDefault();
+                if (resource == null)
+                {
+                    overlayRenderer.IsVisible = false;
+                    return;
+                }
+                SelectedResource = resource.Resource;
                 refreshCellColors();
             }
 

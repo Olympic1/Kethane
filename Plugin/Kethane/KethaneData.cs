@@ -22,6 +22,18 @@ namespace Kethane
             get { return resources[resourceName]; }
         }
 
+        // Safe lookup for names that come from part configs: returns null
+        // instead of throwing when the resource or body is unknown.
+        public BodyResourceData GetBodyData(string resourceName, CelestialBody body)
+        {
+            ResourceData data;
+            if (resourceName == null || body == null || !resources.TryGetValue(resourceName, out data))
+            {
+                return null;
+            }
+            return data.TryGetBody(body);
+        }
+
         public void ResetGeneratorConfig(ResourceDefinition resource)
         {
             resources[resource.Resource] = Kethane.ResourceData.Load(resource, new ConfigNode());

@@ -35,6 +35,10 @@ namespace Kethane.UserInterface
 
 			resourceDefinitions = KethaneController.ResourceDefinitions.ToList();
 			resourceIndex = 0;
+			if (resourceDefinitions.Count == 0) {
+				customButtonCaption = "Resource: (none)";
+				return;
+			}
 			resource = resourceDefinitions[resourceIndex];
 
 			customButtonCaption = "Resource: " + resource.Resource;
@@ -44,6 +48,9 @@ namespace Kethane.UserInterface
 
 		void OnResourceClick ()
 		{
+			if (resourceDefinitions.Count == 0) {
+				return;
+			}
 			if (++resourceIndex >= resourceDefinitions.Count) {
 				resourceIndex = 0;
 			}
@@ -55,11 +62,17 @@ namespace Kethane.UserInterface
 		public override void OnPrecache (Vessel vessel)
 		{
 			body = vessel.mainBody;
-			bodyResources = KethaneData.Current[resource.Resource][body];
+			bodyResources = null;
+			if (resource != null && KethaneData.Current != null) {
+				bodyResources = KethaneData.Current.GetBodyData (resource.Resource, body);
+			}
 		}
 
 		public override Color GetCoordinateColor(Vessel vessel, double currentLatitude, double currentLongitude)
 		{
+			if (bodyResources == null) {
+				return Color.clear;
+			}
 			Cell cell = MapOverlay.GetCellUnder (body, currentLatitude, currentLongitude);
 			return MapOverlay.GetCellColor (cell, bodyResources, resource);
 		}

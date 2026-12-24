@@ -24,6 +24,12 @@ namespace Kethane
             get { return bodies[body]; }
         }
 
+        public BodyResourceData TryGetBody(CelestialBody body)
+        {
+            BodyResourceData data;
+            return bodies.TryGetValue(body, out data) ? data : null;
+        }
+
         public void ResetBodyData(CelestialBody body)
         {
             bodies[body] = BodyResourceData.Load(generator, body, null);

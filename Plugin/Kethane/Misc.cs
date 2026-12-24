@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Reflection;
+using System.Globalization;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -13,7 +13,7 @@ namespace Kethane
         public static float Parse(string s, float defaultValue)
         {
             float value;
-            if (!float.TryParse(s, out value))
+            if (!float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
             {
                 value = defaultValue;
             }
@@ -23,7 +23,7 @@ namespace Kethane
         public static double Parse(string s, double defaultValue)
         {
             double value;
-            if (!double.TryParse(s, out value))
+            if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
             {
                 value = defaultValue;
             }
@@ -33,7 +33,7 @@ namespace Kethane
         public static int Parse(string s, int defaultValue)
         {
             int value;
-            if (!int.TryParse(s, out value))
+            if (!int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
             {
                 value = defaultValue;
             }
@@ -68,13 +68,11 @@ namespace Kethane
             return ConfigNode.ParseColor32(s);
         }
 
-        static MethodInfo PreFormatConfig = typeof(ConfigNode).GetMethods(BindingFlags.NonPublic | BindingFlags.Static).Where(m => m.Name == "PreFormatConfig" && m.GetParameters().Length == 1).FirstOrDefault();
-        static MethodInfo RecurseFormat = typeof(ConfigNode).GetMethods(BindingFlags.NonPublic | BindingFlags.Static).Where(m => m.Name == "RecurseFormat" && m.GetParameters().Length == 1).FirstOrDefault();
+        // KSP's public parser does the same PreFormatConfig/RecurseFormat
+        // steps that used to be called here through reflection.
         public static ConfigNode Parse(string s)
         {
-            var lines = s.Split(new char[]{'\n', '\r'});
-            object obj = PreFormatConfig.Invoke(null, new object[] {lines});
-            return (ConfigNode) RecurseFormat.Invoke(null, new object[] {obj});
+            return ConfigNode.Parse(s);
         }
 
         public static ParticleSystemRenderMode Parse(string s, ParticleSystemRenderMode defaultValue)

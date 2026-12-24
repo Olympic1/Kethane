@@ -47,9 +47,15 @@ namespace Kethane
             MonoBehaviour.DontDestroyOnLoad(this);
         }
 
-        public void Destroy()
+        // Unity calls this on exit; the old Destroy() was never called.
+        // Settings changed outside the map overlay (e.g. the scanning sound)
+        // were only saved if the overlay happened to save later.
+        public void OnApplicationQuit()
         {
-            Save();
+            if (node != null)
+            {
+                Save();
+            }
         }
     }
 }
