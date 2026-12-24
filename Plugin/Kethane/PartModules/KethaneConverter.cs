@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Kethane.PartModules
 {
-    public class KethaneConverter : PartModule
+    public class KethaneConverter : PartModule, IResourceConsumer
     {
         private struct ResourceRate
         {
@@ -29,6 +29,9 @@ namespace Kethane.PartModules
             }
         }
 
+        private const string groupName = "KethaneConverter";
+        private const string groupTitle = "Kethane Converter";
+
         [KSPField(isPersistant = false)]
         public bool AlwaysActive;
 
@@ -38,6 +41,13 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false)]
         public float HeatProduction;
 
+        // extra speed per engineer level (an engineer without stars is level 1)
+        [KSPField(isPersistant = false)]
+        public float SpecialistBonus = 0.05f;
+
+        [KSPField(isPersistant = false, guiActive = true, guiName = "Converter", groupName = groupName, groupDisplayName = groupTitle)]
+        public string Status = "";
+
         [KSPField(isPersistant = true)]
         public bool IsEnabled;
 
@@ -46,6 +56,8 @@ namespace Kethane.PartModules
         private ResourceRate[] inputRates;
         private ResourceRate[] outputRates;
 
+        private HeatSinkAnimator heatsink;
+
         private Dictionary<string, double> resourceActivity = new Dictionary<string, double>();
 
         public Dictionary<string, double> ResourceActivity
@@ -53,13 +65,13 @@ namespace Kethane.PartModules
             get { return new Dictionary<string, double>(resourceActivity); }
         }
 
-        [KSPEvent(guiActive = true, guiName = "Activate Converter", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Activate Converter", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void ActivateConverter()
         {
             IsEnabled = true;
         }
 
-        [KSPEvent(guiActive = true, guiName = "Deactivate Converter", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Deactivate Converter", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void DeactivateConverter()
         {
             IsEnabled = false;
@@ -83,9 +95,20 @@ namespace Kethane.PartModules
             IsEnabled = !IsEnabled;
         }
 
+        public override string GetModuleDisplayName()
+        {
+            return groupTitle;
+        }
+
+        public List<PartResourceDefinition> GetConsumedResources()
+        {
+            return PartExtensions.GetDefinitions(inputRates.Select(r => r.Resource).ToArray());
+        }
+
         public override string GetInfo()
         {
             var sb = new StringBuilder();
+            sb.AppendLine(Label);
             if (HeatProduction > 0)
             {
                 sb.AppendFormat("<b>Waste heat production:</b> {0:F1}", HeatProduction);
@@ -93,6 +116,7 @@ namespace Kethane.PartModules
             }
             getRateGroupInfo(sb, "Inputs", inputRates);
             getRateGroupInfo(sb, "Outputs", outputRates);
+            sb.Append(PartExtensions.GetSpecialistInfo(SpecialistBonus).TrimStart('\n'));
             return sb.ToString();
         }
 
@@ -171,7 +195,10 @@ namespace Kethane.PartModules
 
             Events["ActivateConverter"].guiActive = Events["DeactivateConverter"].guiActive = !AlwaysActive;
 
+            Fields["Status"].guiName = Label;
+
             if (state == StartState.Editor) { return; }
+            heatsink = this.part.Modules.OfType<HeatSinkAnimator>().FirstOrDefault();
             this.part.force_activate();
         }
 
@@ -185,6 +212,11 @@ namespace Kethane.PartModules
 		// stored amount) in amount, so this is right for outputs too.
 		double ResourceCapacity(ResourceRate r)
 		{
+			// inputs are free with the cheats, even with empty tanks or batteries
+			if (r.Rate > 0 && PartExtensions.IsFree(r.Resource))
+			{
+				return double.PositiveInfinity;
+			}
 			double amount, maxAmount;
 			part.GetConnectedResourceTotals(r.Resource, out amount, out maxAmount, r.Rate > 0);
 			return amount;
@@ -193,21 +225,63 @@ namespace Kethane.PartModules
         public override void OnFixedUpdate()
         {
             resourceActivity.Clear();
-            if (!IsEnabled && !AlwaysActive) { return; }
-
-            var rates = outputRates.Select(r => r * -1).Concat(inputRates).Select(r => r * TimeWarp.fixedDeltaTime).ToArray();
-            var ratio = rates.Where(r => !r.Optional).Select(r => ResourceCapacity(r) / Math.Abs(r.Rate)).Where(r => r < 1).DefaultIfEmpty(1).Min();
-
-            var heatsink = this.part.Modules.OfType<HeatSinkAnimator>().SingleOrDefault();
-            if (ratio > 0 && heatsink != null)
+            if (!IsEnabled && !AlwaysActive)
             {
-                var heatRequest = (float)ratio * HeatProduction * TimeWarp.fixedDeltaTime;
-                ratio *= heatsink.AddHeat(heatRequest) / heatRequest;
+                Status = "Off";
+                return;
             }
 
-            foreach (var rate in rates)
+            // An engineer speeds up the process, but not the power draw.
+            var speed = part.GetSpecialistFactor("ConverterSkill", SpecialistBonus) * TimeWarp.fixedDeltaTime;
+
+            // the scarcest input or fullest output sets the pace
+            double ratio = 1;
+            string limit = null;
+            foreach (var rate in inputRates)
             {
-                resourceActivity[rate.Resource] = this.part.RequestResource(rate.Resource, rate.Rate * ratio);
+                if (rate.Optional) { continue; }
+                limitRatio(rate, timeStep(rate, speed), "No {0}", ref ratio, ref limit);
+            }
+            foreach (var rate in outputRates)
+            {
+                if (rate.Optional) { continue; }
+                limitRatio(rate, -speed, "{0} Full", ref ratio, ref limit);
+            }
+
+            var heatRequest = (float)ratio * HeatProduction * TimeWarp.fixedDeltaTime;
+            if (heatsink != null && heatRequest > 0)
+            {
+                var cooling = heatsink.AddHeat(heatRequest) / heatRequest;
+                ratio *= cooling;
+                if (cooling < 0.99f) { limit = "Overheated"; }
+            }
+
+            foreach (var rate in inputRates)
+            {
+                resourceActivity[rate.Resource] = this.part.TakeResource(rate.Resource, rate.Rate * timeStep(rate, speed) * ratio);
+            }
+            foreach (var rate in outputRates)
+            {
+                resourceActivity[rate.Resource] = this.part.RequestResource(rate.Resource, -rate.Rate * speed * ratio);
+            }
+
+            Status = ratio <= 0.001 ? limit
+                : limit == "Overheated" ? String.Format("Cooling ({0:P0})", ratio)
+                : String.Format("Running ({0:P0})", ratio);
+        }
+
+        private static double timeStep(ResourceRate rate, double speed)
+        {
+            return rate.Resource == "ElectricCharge" ? TimeWarp.fixedDeltaTime : speed;
+        }
+
+        private void limitRatio(ResourceRate rate, double time, string message, ref double ratio, ref string limit)
+        {
+            var available = ResourceCapacity(rate * time) / Math.Abs(rate.Rate * time);
+            if (available < ratio)
+            {
+                ratio = Math.Max(0, available);
+                limit = String.Format(message, rate.Resource);
             }
         }
     }
