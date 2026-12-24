@@ -6,8 +6,11 @@ using UnityEngine;
 
 namespace Kethane.PartModules
 {
-    public class KethaneGenerator : PartModule
+    public class KethaneGenerator : PartModule, IResourceConsumer
     {
+        private const string groupName = "KethaneGenerator";
+        private const string groupTitle = "Kethane Generator";
+
         [KSPField(isPersistant = false)]
         public float KethaneRate;
 
@@ -23,8 +26,11 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false)]
         public float MinEmission;
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Output", guiFormat = "P1")]
+        [KSPField(isPersistant = false, guiActive = true, guiName = "Output", guiFormat = "P1", groupName = groupName, groupDisplayName = groupTitle)]
         public double Output;
+
+        [KSPField(isPersistant = false, guiActive = true, guiName = "Status", groupName = groupName, groupDisplayName = groupTitle)]
+        public string Status = "";
 
         [KSPField(isPersistant = true)]
         public bool Enabled;
@@ -41,13 +47,13 @@ namespace Kethane.PartModules
         private TimedMovingAverage fanSpeed = new TimedMovingAverage(1);
         private Func<double, double> logistic = x => (1 / (Math.Exp(15 * x - 10.5) + 1));
 
-        [KSPEvent(guiActive = true, guiName = "Enable Generator", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Enable Generator", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void Enable()
         {
             Enabled = true;
         }
 
-        [KSPEvent(guiActive = true, guiName = "Disable Generator", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]
+        [KSPEvent(guiActive = true, guiName = "Disable Generator", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void Disable()
         {
             Enabled = false;
@@ -123,6 +129,12 @@ namespace Kethane.PartModules
             var demand = (Enabled ? logistic(fill) : 0);
 
             if (demand < 0.1f) { demand = 0; }
+            var wanted = demand > 0;
+
+            // in time warp one step can yield more than the batteries hold;
+            // don't burn Kethane for what would be lost
+            var fullStep = PowerRate * TimeWarp.fixedDeltaTime;
+            if (fullStep > 0) { demand = Math.Min(demand, (maxAmount - amount) / fullStep); }
 
             var pressure = FlightGlobals.getStaticPressure(part.transform.position);
             fanSpeed.Update(TimeWarp.fixedDeltaTime, demand * (2 * pressure) / (pressure * pressure + 1));
@@ -130,18 +142,36 @@ namespace Kethane.PartModules
             var pressureEfficiencyFactor = 0.5f;
             double kethaneDemand = demand * KethaneRate * TimeWarp.fixedDeltaTime / (1 + fanSpeed.Average * pressure * pressureEfficiencyFactor);
 
-            double kethaneDrawn = part.RequestResource("Kethane", kethaneDemand);
+            double kethaneDrawn = part.TakeResource("Kethane", kethaneDemand);
             output.Update(TimeWarp.fixedDeltaTime, kethaneDemand > 0 ? demand * kethaneDrawn / kethaneDemand : 0);
 
-            part.RequestResource("XenonGas", -kethaneDrawn * XenonMassRatio * PartResourceLibrary.Instance.GetDefinition("Kethane").density / PartResourceLibrary.Instance.GetDefinition("XenonGas").density);
+            part.RequestResource("XenonGas", -kethaneDrawn * xenonRatio());
 
             Output = output.Average;
+            Status = !Enabled ? "Off" : !wanted ? "Idle (batteries charged)" : kethaneDrawn > 0 ? "Running" : "No Kethane";
             part.RequestResource("ElectricCharge", -Output * PowerRate * TimeWarp.fixedDeltaTime);
         }
 
         public override string GetInfo()
         {
-            return String.Format("Kethane Consumption: {0:F1}L/s\nPower Generation: {1:F1}/s\nXenonGas Byproduct: {2:F2}L/s", KethaneRate, PowerRate, KethaneRate * XenonMassRatio * PartResourceLibrary.Instance.GetDefinition("Kethane").density / PartResourceLibrary.Instance.GetDefinition("XenonGas").density);
+            return String.Format("Kethane Consumption: {0:F1}L/s\nPower Generation: {1:F1}/s\nXenonGas Byproduct: {2:F2}L/s", KethaneRate, PowerRate, KethaneRate * xenonRatio());
+        }
+
+        // units of xenon per unit of Kethane
+        private double xenonRatio()
+        {
+            var library = PartResourceLibrary.Instance;
+            return XenonMassRatio * library.GetDefinition("Kethane").density / library.GetDefinition("XenonGas").density;
+        }
+
+        public override string GetModuleDisplayName()
+        {
+            return groupTitle;
+        }
+
+        public List<PartResourceDefinition> GetConsumedResources()
+        {
+            return PartExtensions.GetDefinitions("Kethane");
         }
     }
 }
