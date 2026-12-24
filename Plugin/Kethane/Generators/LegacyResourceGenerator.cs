@@ -111,7 +111,7 @@ namespace Kethane.Generators
 					{
 						// MinHalfLife and MaxHalfLife are specified in hours
 						double halflife = 3600 * random.Range(resource.MinHalfLife, resource.MaxHalfLife);
-						deposits[i].Lambda = Math.Log(2) / halflife;
+						deposits[i].Lambda = halflife > 0 ? Math.Log(2) / halflife : 0;
 					}
 				}
 
@@ -142,10 +142,16 @@ namespace Kethane.Generators
                 return deposits.FirstOrDefault(d => d.Shape.PointInPolygon(new Vector2(x, y)));
             }
 
+            private static double currentUT()
+            {
+                return Planetarium.fetch != null ? Planetarium.GetUniversalTime() : -1;
+            }
+
             public double? GetQuantity(Cell cell)
             {
                 var deposit = getDeposit(cell);
                 if (deposit == null) { return null; }
+                deposit.Replenish(currentUT());
                 return deposit.Quantity;
             }
 
@@ -153,6 +159,7 @@ namespace Kethane.Generators
             {
                 var deposit = getDeposit(cell);
                 if (deposit == null) { return 0; }
+                deposit.Replenish(currentUT());
 
                 var current = deposit.Quantity;
                 var delta = Math.Min(current, Math.Max(0, amount));
@@ -164,8 +171,10 @@ namespace Kethane.Generators
             {
                 var node = new ConfigNode();
                 node.AddValue("Seed", seed);
+                var now = currentUT();
                 foreach (var deposit in deposits)
                 {
+                    deposit.Replenish(now);
 					if (CanReplenish) {
 						node.AddValue("Deposit", $"{deposit.Quantity:G17},{deposit.LastUT:G17}");
 					} else {
@@ -191,6 +200,28 @@ namespace Kethane.Generators
                 Quantity = quantity;
                 InitialQuantity = initialQuantity;
 				Lambda = 0;
+            }
+
+            // Lazily bring the deposit up to date: the missing amount
+            // (InitialQuantity - Quantity) decays with the deposit's half-life.
+            public void Replenish(double now)
+            {
+                if (Lambda <= 0 || now < 0) { return; }
+                // a deposit without a timestamp (new game, or a save made
+                // before replenishing was enabled) starts counting now
+                if (LastUT <= 0 || now < LastUT)
+                {
+                    LastUT = now;
+                    return;
+                }
+                double dt = now - LastUT;
+                if (dt <= 0) { return; }
+                double missing = InitialQuantity - Quantity;
+                if (missing > 0)
+                {
+                    Quantity = InitialQuantity - missing * Math.Exp(-Lambda * dt);
+                }
+                LastUT = now;
             }
 
             public static Deposit Generate(Vector2 Pos, float radius, System.Random random, GeneratorConfiguration resource)
