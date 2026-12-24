@@ -16,8 +16,13 @@ namespace KethaneParticles
 				return c;
 			}
 			set {
-				gradient.colorKeys[index].color = value;
-				gradient.alphaKeys[index].alpha = value.a;
+				// colorKeys/alphaKeys return copies: change them and
+				// assign them back, or nothing happens
+				var colors = gradient.colorKeys;
+				var alphas = gradient.alphaKeys;
+				colors[index].color = value;
+				alphas[index].alpha = value.a;
+				gradient.SetKeys (colors, alphas);
 			}
 		}
 
@@ -33,8 +38,8 @@ namespace KethaneParticles
 			var alphas = new GradientAlphaKey[keys.Length];
 			for (int i = 0; i < keys.Length; i++) {
 				var vals = Utils.ParseFloatArray (keys[i]);
-				if (vals.Length < 4) {
-					Debug.Log ($"[GradientCfg] key {i}: need at least 4 values: x, r, g, b[, a]: {vals}");
+				if (vals == null || vals.Length < 4) {
+					Debug.Log ($"[GradientCfg] key {i}: need at least 4 numbers: x, r, g, b[, a]: {keys[i]}");
 				} else {
 					var c = new Color (vals[1], vals[2], vals[3]);
 					float a = 1;
@@ -42,7 +47,7 @@ namespace KethaneParticles
 						a = vals[4];
 					}
 					if (vals.Length > 5) {
-						Debug.Log ($"[GradientCfg] key {i}: ignoring excess values: {vals}");
+						Debug.Log ($"[GradientCfg] key {i}: ignoring excess values: {keys[i]}");
 					}
 					colors[i] = new GradientColorKey (c, vals[0]);
 					alphas[i] = new GradientAlphaKey (a, vals[0]);

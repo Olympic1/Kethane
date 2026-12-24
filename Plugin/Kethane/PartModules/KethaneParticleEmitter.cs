@@ -27,10 +27,7 @@ namespace Kethane.PartModules
 						return;
 					}
 					emitter.position = position;
-					emitter.direction = direction;
-					Utils.CalcAxes (emitter.direction, out emitter.spreadX, out emitter.spreadY);
-					emitter.spreadX *= spread.x;
-					emitter.spreadY *= spread.y;
+					SetDirection (direction);
 				}
 				if (emitter != null) {
 					emitter.enabled = value;
@@ -88,9 +85,21 @@ namespace Kethane.PartModules
 					Emit = false;
 				}
 				if (emitter != null) {
-					emitter.direction = value;
+					SetDirection (value);
 				}
+				direction = value;
 			}
+		}
+
+		// The spread axes are perpendicular to the direction, so they have
+		// to follow it whenever it changes.
+		void SetDirection (Vector3 dir)
+		{
+			dir = dir.normalized;
+			emitter.direction = dir;
+			Utils.CalcAxes (dir, out emitter.spreadX, out emitter.spreadY);
+			emitter.spreadX *= spread.x;
+			emitter.spreadY *= spread.y;
 		}
 
         [KSPField(isPersistant = false)]
@@ -119,6 +128,13 @@ namespace Kethane.PartModules
         public override void OnStart(StartState state)
         {
             if (!HighLogic.LoadedSceneIsFlight) { return; }
+        }
+
+        // Without this a destroyed part keeps emitting at its last position.
+        void OnDestroy()
+        {
+            ParticleManager.DestroyEmitter(emitter);
+            emitter = null;
         }
     }
 }

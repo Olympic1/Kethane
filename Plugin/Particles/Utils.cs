@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using UnityEngine;
 
 namespace KethaneParticles
@@ -17,6 +18,13 @@ namespace KethaneParticles
 
 		static readonly char []comma = {','};
 
+		// Config files always use '.' as the decimal separator, whatever
+		// the user's locale is.
+		public static bool TryParseFloat (string text, out float value)
+		{
+			return float.TryParse (text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+		}
+
 		public static string []ParseArray (string text)
 		{
 			string []array = text.Split(comma, StringSplitOptions.RemoveEmptyEntries);
@@ -26,24 +34,32 @@ namespace KethaneParticles
 			return array;
 		}
 
+		// Returns null if any element is not a number.
 		public static float []ParseFloatArray (string text)
 		{
+			if (text == null) {
+				return null;
+			}
 			string []elements = ParseArray(text);
 			float []values = new float[elements.Length];
 			for (int i = elements.Length; i-- > 0; ) {
-				if (!float.TryParse (elements[i], out values[i])) {
+				if (!TryParseFloat (elements[i], out values[i])) {
 					return null;
-					}
+				}
 			}
 			return values;
 		}
+
+		// The Parse* helpers return defaultValue when the key is missing
+		// or its value cannot be parsed.
 
 		public static bool ParseBool (ConfigNode node, string name, bool defaultValue)
 		{
 			if (node.HasValue (name)) {
 				bool val;
-				bool.TryParse (node.GetValue (name), out val);
-				return val;
+				if (bool.TryParse (node.GetValue (name), out val)) {
+					return val;
+				}
 			}
 			return defaultValue;
 		}
@@ -52,8 +68,9 @@ namespace KethaneParticles
 		{
 			if (node.HasValue (name)) {
 				float val;
-				float.TryParse (node.GetValue (name), out val);
-				return val;
+				if (TryParseFloat (node.GetValue (name), out val)) {
+					return val;
+				}
 			}
 			return defaultValue;
 		}
@@ -62,8 +79,9 @@ namespace KethaneParticles
 		{
 			if (node.HasValue (name)) {
 				int val;
-				int.TryParse (node.GetValue (name), out val);
-				return val;
+				if (int.TryParse (node.GetValue (name), NumberStyles.Integer, CultureInfo.InvariantCulture, out val)) {
+					return val;
+				}
 			}
 			return defaultValue;
 		}
@@ -72,7 +90,7 @@ namespace KethaneParticles
 		{
 			if (node.HasValue (name)) {
 				int val;
-				if (!int.TryParse (node.GetValue (name), out val)) {
+				if (!int.TryParse (node.GetValue (name), NumberStyles.Integer, CultureInfo.InvariantCulture, out val)) {
 					return LayerMask.NameToLayer (node.GetValue (name));
 				}
 				return val;
@@ -84,16 +102,20 @@ namespace KethaneParticles
 		{
 			if (node.HasValue (name)) {
 				var values = ParseFloatArray (node.GetValue (name));
-				return new Vector2 (values[0], values[1]);
+				if (values != null && values.Length >= 2) {
+					return new Vector2 (values[0], values[1]);
+				}
 			}
 			return defaultValue;
 		}
 
-		public static Vector3 ParseVector3 (ConfigNode node, string name, Vector2 defaultValue)
+		public static Vector3 ParseVector3 (ConfigNode node, string name, Vector3 defaultValue)
 		{
 			if (node.HasValue (name)) {
 				var values = ParseFloatArray (node.GetValue (name));
-				return new Vector3 (values[0], values[1], values[2]);
+				if (values != null && values.Length >= 3) {
+					return new Vector3 (values[0], values[1], values[2]);
+				}
 			}
 			return defaultValue;
 		}
@@ -110,8 +132,10 @@ namespace KethaneParticles
 				axis = Vector3.up;
 				n = Mathf.Abs (Vector3.Dot (norm, axis));
 			}
-			Y = Vector3.Cross (norm, axis);
-			X = Vector3.Cross (Y, norm);
+			// unit axes, so a caller's spread factors mean the same thing
+			// whatever the length of norm
+			Y = Vector3.Cross (norm, axis).normalized;
+			X = Vector3.Cross (Y, norm).normalized;
 		}
 	}
 

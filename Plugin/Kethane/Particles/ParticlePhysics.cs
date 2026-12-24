@@ -46,6 +46,10 @@ namespace Kethane
 				return data[ind];
 			}
 
+			// indices written since the last Clear, so Clear only has to
+			// touch the cells that particles actually occupied
+			List<int> dirty = new List<int> ();
+
 			public float this[Vector3 position]
 			{
 				get {
@@ -54,6 +58,9 @@ namespace Kethane
 				set {
 					int ind = mapPos (mapPos(position));
 					if (ind >= 0) {
+						if (data[ind] == 0) {
+							dirty.Add (ind);
+						}
 						data[ind] = value;
 					}
 				}
@@ -101,10 +108,10 @@ namespace Kethane
 
 			public void Clear ()
 			{
-				int ind = 0;
-				for (int i = data.Length; i-- > 0; ) {
-					data[ind++] = 0;
+				for (int i = dirty.Count; i-- > 0; ) {
+					data[dirty[i]] = 0;
 				}
+				dirty.Clear ();
 			}
 		}
 
@@ -136,6 +143,24 @@ namespace Kethane
 			emitters.Add (emitter);
 		}
 
+		public void RemoveEmitter (ParticleManager.Emitter emitter)
+		{
+			emitters.Remove (emitter);
+		}
+
+		public void Shift (Vector3 offset)
+		{
+			if (psystem == null) {
+				return;
+			}
+			InitializeIfNeeded ();
+			int numParticles = psystem.GetParticles (particles);
+			for (int i = numParticles; i-- > 0; ) {
+				particles[i].position += offset;
+			}
+			psystem.SetParticles (particles, numParticles);
+		}
+
 		void Awake ()
 		{
 			emitters = new List<ParticleManager.Emitter> ();
@@ -154,19 +179,37 @@ namespace Kethane
 			float deltaTime = Time.fixedDeltaTime;
 			InitializeIfNeeded ();
 			Vector3 up = Vector3.up;
-			if (FlightGlobals.ActiveVessel != null) {
-				var body = FlightGlobals.ActiveVessel.mainBody;
+			Vector3 ground = Vector3.zero;
+			bool haveGround = false;
+			var vessel = FlightGlobals.ActiveVessel;
+			if (vessel != null) {
+				var body = vessel.mainBody;
 				gravity = FlightGlobals.ActiveVessel.gravityForPos;
 				double altitude = FlightGlobals.getAltitudeAtPos(Vector3d.zero, body);
-				double pressure = FlightGlobals.getStaticPressure (altitude, body);
+				double staticPressure = FlightGlobals.getStaticPressure (altitude, body);
 				double temperature = body.GetTemperature (altitude);
-				density = (float) FlightGlobals.getAtmDensity (pressure, temperature, body);
+				density = (float) FlightGlobals.getAtmDensity (staticPressure, temperature, body);
 				//Debug.Log ($"[ParticlePhysics] density: {density}");
 				up = -gravity.normalized;
+
+				// Approximate the surface near the active vessel by a plane
+				// (KSP world space is not y-up, so world y says nothing).
+				double height = vessel.heightFromTerrain;
+				if (height < 0 || (body.ocean && vessel.altitude < height)) {
+					height = vessel.altitude;	// over water: sea level
+				}
+				if (height >= 0) {
+					ground = (Vector3) vessel.CoMD - up * (float) height;
+					haveGround = true;
+				}
 			}
 
 			int numParticles = psystem.GetParticles (particles);
 			//Debug.Log($"[ParticleSystem] {gameObject.name} {numParticles}");
+
+			// The pressure field describes where the particles are now:
+			// rebuild it every tick instead of accumulating forever.
+			pressure.Clear ();
 
 			for (int i = numParticles; i-- > 0; ) {
 				float p = particles[i].GetCurrentSize(psystem);
@@ -183,8 +226,12 @@ namespace Kethane
 				Vector3 force = gravity * buoy;
 				force += -grad * part_sizes[i] * dispersion;
 				force -= vel * drag * dens;
-				if (pos.y < 0) {
-					force.y = -pos.y;
+				if (haveGround) {
+					float h = Vector3.Dot (pos - ground, up);
+					if (h < 0) {
+						// replace the vertical force with a push back up
+						force += up * (-h - Vector3.Dot (force, up));
+					}
 				}
 				Vector3 ov = vel;
 				particles[i].velocity = ov + force * deltaTime;
@@ -194,7 +241,12 @@ namespace Kethane
 			}
 			int maxParticles = psystem.main.maxParticles;
 			int count = emitters.Count;
-			int eind = lastEmitter;
+			if (count == 0) {
+				lastEmitter = 0;
+				psystem.SetParticles (particles, numParticles);
+				return;
+			}
+			int eind = lastEmitter % count;
 			for (int i = 0; i < count && numParticles < maxParticles; i++) {
 				eind = (lastEmitter + i) % count;
 				var emitter = emitters[eind];

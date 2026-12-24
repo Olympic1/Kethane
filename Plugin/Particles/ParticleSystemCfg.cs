@@ -59,8 +59,9 @@ namespace KethaneParticles
 		{
 			if (node.HasValue (name)) {
 				float val;
-				float.TryParse (node.GetValue (name), out val);
-				return new ParticleSystem.MinMaxCurve (val);
+				if (Utils.TryParseFloat (node.GetValue (name), out val)) {
+					return new ParticleSystem.MinMaxCurve (val);
+				}
 			} else if (node.HasNode (name)) {
 				var curve = new MinMaxCurveCfg ();
 				curve.Load (node.GetNode (name));
@@ -140,7 +141,7 @@ namespace KethaneParticles
 			mod.dampenMultiplier = Utils.ParseFloat (node, "dampenMultiplier", mod.dampenMultiplier);
 			mod.enabled = Utils.ParseBool (node, "enabled", true);
 			mod.enableDynamicColliders = Utils.ParseBool (node, "enableDynamicColliders", mod.enableDynamicColliders);
-			mod.lifetimeLoss = ParseMinMaxCurve (node, "dampen", mod.dampen);
+			mod.lifetimeLoss = ParseMinMaxCurve (node, "lifetimeLoss", mod.lifetimeLoss);
 			mod.lifetimeLossMultiplier = Utils.ParseFloat (node, "lifetimeLossMultiplier", mod.lifetimeLossMultiplier);
 			mod.maxCollisionShapes = Utils.ParseInt (node, "maxCollisionShapes", mod.maxCollisionShapes);
 			mod.maxKillSpeed = Utils.ParseFloat (node, "maxKillSpeed", mod.maxKillSpeed);
@@ -306,12 +307,17 @@ namespace KethaneParticles
 			mod.length = Utils.ParseFloat (node, "length", mod.length);
 			//FIXME mod.mesh = Utils.ParseBool (node, "mesh", mod.mesh);
 			if (node.HasValue ("mesh")) {
-				var go = GameObject.Find (node.GetValue ("mesh"));
-				var mf = go.GetComponent<MeshFilter> ();
-				if (mf) {
-					mod.mesh = mf.mesh;
+				var meshName = node.GetValue ("mesh");
+				var go = GameObject.Find (meshName);
+				if (go != null) {
+					var mf = go.GetComponent<MeshFilter> ();
+					if (mf) {
+						mod.mesh = mf.mesh;
+					}
+					mod.meshRenderer = go.GetComponent<MeshRenderer> ();
+				} else {
+					Debug.Log ($"[ParticleSystemCfg] shape mesh not found: {meshName}");
 				}
-				mod.meshRenderer = go.GetComponent<MeshRenderer> ();
 			}
 			mod.meshMaterialIndex = Utils.ParseInt (node, "meshMaterialIndex", mod.meshMaterialIndex);
 			//FIXME mod.meshRenderer = Utils.ParseBool (node, "meshRenderer", mod.meshRenderer);
@@ -354,7 +360,7 @@ namespace KethaneParticles
 			mod.enabled = Utils.ParseBool (node, "enabled", true);
 			mod.range = Utils.ParseVector2 (node, "range", mod.range);
 			mod.separateAxes = Utils.ParseBool (node, "separateAxes", mod.separateAxes);
-			mod.size = ParseMinMaxCurve (node, "size", mod.x);
+			mod.size = ParseMinMaxCurve (node, "size", mod.size);
 			mod.sizeMultiplier = Utils.ParseFloat (node, "sizeMultiplier", mod.sizeMultiplier);
 			mod.x = ParseMinMaxCurve (node, "x", mod.x);
 			mod.xMultiplier = Utils.ParseFloat (node, "xMultiplier", mod.xMultiplier);
@@ -369,7 +375,7 @@ namespace KethaneParticles
 			var mod = psystem.sizeOverLifetime;
 			mod.enabled = Utils.ParseBool (node, "enabled", true);
 			mod.separateAxes = Utils.ParseBool (node, "separateAxes", mod.separateAxes);
-			mod.size = ParseMinMaxCurve (node, "size", mod.x);
+			mod.size = ParseMinMaxCurve (node, "size", mod.size);
 			mod.sizeMultiplier = Utils.ParseFloat (node, "sizeMultiplier", mod.sizeMultiplier);
 			mod.x = ParseMinMaxCurve (node, "x", mod.x);
 			mod.xMultiplier = Utils.ParseFloat (node, "xMultiplier", mod.xMultiplier);
@@ -414,7 +420,7 @@ namespace KethaneParticles
 			mod.enter = ParseEnum<ParticleSystemOverlapAction> (node, "enter", mod.enter);
 			mod.exit = ParseEnum<ParticleSystemOverlapAction> (node, "exit", mod.exit);
 			mod.inside = ParseEnum<ParticleSystemOverlapAction> (node, "inside", mod.inside);
-			mod.outside = ParseEnum<ParticleSystemOverlapAction> (node, "inside", mod.inside);
+			mod.outside = ParseEnum<ParticleSystemOverlapAction> (node, "outside", mod.outside);
 			mod.radiusScale = Utils.ParseFloat (node, "radiusScale", mod.radiusScale);
 			if (node.HasValue ("colliders")) {
 				var colliders = Utils.ParseArray (node.GetValue ("colliders"));

@@ -17,7 +17,9 @@ namespace KethaneParticles
 		{
 			var values = Utils.ParseFloatArray (str);
 
-			if (values.Length == 3) {
+			if (values == null) {
+				Debug.Log ($"[MinMaxGradientCfg] not a color: {str}");
+			} else if (values.Length == 3) {
 				return new Color (values[0], values[1], values[2]);
 			} else if (values.Length >= 4) {
 				return new Color (values[0], values[1], values[2], values[3]);

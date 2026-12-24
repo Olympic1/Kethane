@@ -51,7 +51,23 @@ namespace Kethane
 
 		public static Emitter CreateEmitter (string system)
 		{
+			if (instance == null) {
+				return null;
+			}
 			return instance.createEmitter (system);
+		}
+
+		public static void DestroyEmitter (Emitter emitter)
+		{
+			if (emitter == null) {
+				return;
+			}
+			emitter.enabled = false;
+			// the system may already be gone during a scene change
+			if (emitter.system != null && emitter.system.physics != null) {
+				emitter.system.physics.RemoveEmitter (emitter);
+			}
+			emitter.system = null;
 		}
 
 		static System createSystem (string name)
@@ -98,8 +114,18 @@ namespace Kethane
 			}
 		}
 
+		// The particle systems simulate in world space, so they have to be
+		// moved along with everything else when the origin shifts.
 		void onFloatingOriginShift (Vector3d refPos, Vector3d nonFrame)
 		{
+			// same shift as KSP gives its own world space particles
+			// (FloatingOrigin.offsetNonKrakensbane)
+			Vector3 offset = -(Vector3) (refPos + nonFrame);
+			foreach (var sys in systems.Values) {
+				if (sys.physics != null) {
+					sys.physics.Shift (offset);
+				}
+			}
 		}
 
 		void Awake ()
@@ -116,6 +142,9 @@ namespace Kethane
 		{
 			Debug.Log ($"[ParticleManager] OnDestroy");
 			GameEvents.onFloatingOriginShift.Remove (onFloatingOriginShift);
+			if (instance == this) {
+				instance = null;
+			}
 		}
 	}
 }

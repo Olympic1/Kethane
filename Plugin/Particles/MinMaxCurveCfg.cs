@@ -19,20 +19,21 @@ namespace KethaneParticles
 			var frames = new Keyframe[keys.Length];
 			for (int i = 0; i < keys.Length; i++) {
 				var values = Utils.ParseFloatArray (keys[i]);
-				if (values.Length >= 2) {
+				if (values != null && values.Length >= 2) {
 					frames[i] = new Keyframe (values[0], values[1]);
 				} else {
-					Debug.Log ($"[MinMaxCurveCfg] key {i}: need 2 or 4 values: {values}");
+					Debug.Log ($"[MinMaxCurveCfg] key {i}: need 2 or 4 numbers: {keys[i]}");
 					frames[i] = new Keyframe (0, 0);
+					continue;
 				}
 				if (values.Length >= 4) {
 					frames[i].inTangent = values[2];
 					frames[i].outTangent = values[3];
 					if (values.Length > 4) {
-						Debug.Log ($"[MinMaxCurveCfg] key {i}: ignorning extra values: {values}");
+						Debug.Log ($"[MinMaxCurveCfg] key {i}: ignoring extra values: {keys[i]}");
 					}
 				} else if (values.Length == 3) {
-					Debug.Log ($"[MinMaxCurveCfg] key {i}: ignorning extra value (missing out-tangent value?): {values}");
+					Debug.Log ($"[MinMaxCurveCfg] key {i}: ignoring extra value (missing out-tangent value?): {keys[i]}");
 				}
 			}
 			return new AnimationCurve (frames);
@@ -42,7 +43,7 @@ namespace KethaneParticles
 		{
 			float scalar = 1;
 			if (node.HasValue ("scalar")) {
-				if (!float.TryParse (node.GetValue ("scalar"), out scalar)) {
+				if (!Utils.TryParseFloat (node.GetValue ("scalar"), out scalar)) {
 					scalar = 1;
 				}
 			}
@@ -64,7 +65,9 @@ namespace KethaneParticles
 			} else if (node.HasValue ("constant")) {
 				var constant = node.GetValue ("constant");
 				var values = Utils.ParseFloatArray (constant);
-				if (values.Length == 1) {
+				if (values == null) {
+					Debug.Log ($"[MinMaxCurveCfg] not a number: {constant}");
+				} else if (values.Length == 1) {
 					curve = new ParticleSystem.MinMaxCurve (values[0]);
 				} else if (values.Length >= 2) {
 					curve = new ParticleSystem.MinMaxCurve (values[0], values[1]);
