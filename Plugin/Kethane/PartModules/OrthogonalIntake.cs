@@ -20,17 +20,25 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false, guiActive = true, guiName = "Intake Flow Rate", guiFormat = "F1", guiUnits = "L/s")]
         public float AirFlow;
 
+        private ModuleEngines engine;
+        private double resourceDensity;
+
+        public override void OnStart(StartState state)
+        {
+            engine = part.Modules.OfType<ModuleEngines>().FirstOrDefault();
+            var definition = PartResourceLibrary.Instance.GetDefinition(Resource);
+            resourceDensity = definition != null ? definition.density : 0;
+        }
+
         public void FixedUpdate()
         {
-            if (!HighLogic.LoadedSceneIsFlight) { return; }
+            if (!HighLogic.LoadedSceneIsFlight || resourceDensity <= 0) { return; }
 
-            double resourceDensity = PartResourceLibrary.Instance.GetDefinition(Resource).density;
             double airDensity = this.part.vessel.atmDensity;
 
             double amount = BaseFlowRate;
 
-            var engine = this.part.Modules.OfType<ModuleEngines>().Single();
-            double throttle = engine.finalThrust / engine.maxThrust;
+            double throttle = engine != null && engine.maxThrust > 0 ? engine.finalThrust / engine.maxThrust : 0;
             amount += throttle * PowerFlowRate;
 
             double airSpeed = this.part.vessel.srf_velocity.magnitude;
