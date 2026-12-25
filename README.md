@@ -1,67 +1,75 @@
-﻿Kethane
-=======
+# Kethane
 
-Resource mining and processing plugin for [Kerbal Space Program](http://www.kerbalspaceprogram.com/).
+**This is a continuation of [Kethane](https://github.com/taniwha/Kethane), the resource mod by Majiir that was later kept alive by taniwha.**
 
-Forum thread: [Kethane Pack](http://forum.kerbalspaceprogram.com/showthread.php/23979-Kethane-Pack)  
-Maintainer: [Majiir](http://forum.kerbalspaceprogram.com/member.php/7556-Majiir)
+Kethane adds a green gas to Kerbal Space Program that is hidden below the surface of planets and moons. Find it from orbit, land on a deposit, drill for it, and turn it into fuel, or burn it directly.
 
-Building
---------
+## What you can do
 
-To build Kethane you can use the [Kethane Utilities](https://github.com/LaylConway/KethaneUtilities) scripts to automatically build the plugin and assemble a mod folder.
+1. **Scan.** Put a detector in a near-polar orbit. It scans a wide track below the vessel, also in time warp and while you are flying something else. The results appear on a hexagonal grid in the map view.
+2. **Drill.** Land on a green cell and deploy a drill. Deposits have a limited size.
+3. **Convert.** Make liquid fuel, oxidizer or monopropellant, with xenon as a byproduct in some parts. Or use the Kethane itself in the generator and the turbine.
 
-If you don't want to use the automatic build scripts, you can build manually using the following steps:
+Drills and converters make up for lost time when you return to a base. An engineer on board makes them work faster.
 
-1. Build the plugin DLL. Make sure to reference the Assembly-CSharp and UnityEngine assemblies from the version of KSP you wish to target. (A plugin build targeted to one version may not work on another, even if no code changes are necessary for compatibility.)
-2. Copy the part .cfg files from the repository Parts/ directory.
-3. Copy any other assets from the latest public release. In particular, .wav, .mu and .mbm files are currently excluded from the repository.
+## Parts
 
-Reporting Issues
-----------------
+| Kind | Parts |
+|---|---|
+| Detectors | KE-S210 (low orbit), KE-S110 (high orbit) |
+| Drills | KE-X130, KE-X270 |
+| Converters | KE-C090, KE-C190 |
+| Tanks | KE-TE15, KE-TM30, KE-TL10, KE-TL20, KE-TL40, KE-TL80 |
+| Power and propulsion | KE-G35 generator, KE-J65 turbine |
+| Other | Kerbal Unreconstitutionator |
 
-Please provide as much detail as possible when reporting an issue. That said, if you encounter an issue and aren't able to pin down the cause, post it and explain what you've tried so far. Some bugs are difficult to reproduce, and we need to know about them anyway.
+The scanning tutorial is in the game's training menu. See [CHANGELOG.md](CHANGELOG.md) for what is new, and read its first section before you update an existing save.
 
-Feature suggestions are also welcome. However, don't be surprised if these issues are closed. The project will be expanding, but some features are out of the intended scope and won't be included.
+## Requirements
 
-Coding and Pull Request Guidelines
-----------------------------------
+- KSP 1.8 to 1.12.5
+- [Module Manager](https://forum.kerbalspaceprogram.com/topic/50533-mm/), for the contracts and the patches of other mods. Everything else works without it.
 
-- The project follows ["A successful Git branching model"](http://nvie.com/posts/a-successful-git-branching-model/) with some minor modifications. Namely, before a release branch may be merged into `master`, any changes on `master` must have been merged into the release branch (or other branches upstream).
-- Pull requests should be tested before submission.
-- Keep your commits clean. Before committing, check your changes and make sure you're only committing the absolute minimum changes necessary. In particular, avoid committing changes to the .csproj file unless you're absolutely sure that those changes should be included in the repository.
-- Don't commit binary files, including DLLs and models.
-- No merges should be included in pull requests unless the pull request's purpose is a merge.
-- No tabs, please. Use four spaces instead.
-- No trailing whitespaces.
-- No CRLF line endings, LF only, put your gits 'core.autocrlf' on 'true'.
-- No 80 column limit or 'weird' midstatement newlines.
+## Installing
 
-Keep in mind that some pull requests will be rejected at first, but with changes, may be accepted again. Don't be offended if your pull is rejected; it's just an effort to maintain a consistent code base and feature growth.
+Copy the `Kethane` folder into `GameData` of your KSP folder. Do not move or rename anything in it: the mod warns you if it is in the wrong place.
 
-Model and Part Asset Submission Guidelines
-------------------------------------------
+This repository does not contain the models, textures and sounds. They are only in the download packages of the mod, such as the one of version 0.11.0.
 
-Part assets should be submitted by private message to [Majiir](http://forum.kerbalspaceprogram.com/member.php/7556-Majiir) for review.
+## Building
 
-The following contents should be packaged in a .zip or .rar archive:
+You need Windows, the .NET SDK, and [GeodesicGrid](https://github.com/taniwha/GeodesicGrid) cloned next to this repository:
 
-- Model to be submitted as a .obj or .FBX, must include low-poly convex node_collider mesh
-    - Meshes of appropriate resolution/polycount (<1000 tris small part, <2000 tris large part recommended)
-    - Objects named properly (there's no strict convention, but make sure they're clearly named; e.g. fuelTank_geo, geo_engine, enginePoly, etc.)
-    - All transformations must be cleared/frozen
-    - No n-gons (five or greater sided polygons)
-    - UVs mapped to 0-1 space, not overlapping (you can overlap UV shells, just not UVs of the same shell)
-- Texture map and Normal map (optional) to be submitted as a .png or .jpeg
-    - Appropriate resolution for part size, not to exceed 1024
-    - AO baked textures recommended
-- Notes in .txt file (optional)
+```
+GitHub\GeodesicGrid
+GitHub\Kethane
+```
 
-Part submissions may be returned for any of the following reasons, in approximately this order:
+Set the environment variable `KSPDIR` to your KSP folder and run:
 
-- Part doesn't fall within the scope of the plugin
-- Assets submission doesn't meet above guidelines
-- Part concept doesn't fit the art style of the plugin
-- Assets need further work to improve quality
+```
+Plugin\Install.cmd [Debug or Release] [KSP folder]
+```
 
-Our goal is to help you submit your parts, but at the same time, contributions can't add significantly to our workload. These guidelines are here to ensure a high standard of quality and to make the process as painless as possible for everyone involved.
+This builds GeodesicGrid, KethaneParticles and Kethane, and installs them with the parts and configs into `GameData\Kethane`. The models, textures and sounds have to be there already. The other ways to build are described in `Plugin\Directory.Build.props`.
+
+## For modders
+
+- **Resources:** a `KethaneResource` node defines a resource with its own deposits and colours. See `Resources/Kethane.cfg`.
+- **Part modules:** `KethaneDetector`, `KethaneExtractor`, `KethaneConverter` and `KethaneGenerator`. The part configs show how to use them.
+- **Translations:** copy the `en-us` nodes in `Localization` and give them the code of your language, such as `de-de`.
+
+## Reporting issues
+
+Open an [issue](https://github.com/Olympic1/Kethane/issues) and describe what you did, what happened and what you expected. Add `KSP.log` from your KSP folder and a list of your other mods.
+
+## Credits
+
+- **Majiir:** the original mod
+- **taniwha (Bill Currie):** maintenance up to 0.11.0
+- **Keptin and Dani-Sang:** models and textures
+- **Olympic1:** this continuation
+
+## License
+
+The plugin, configs and art have different licenses. See [LICENSE.md](LICENSE.md).
