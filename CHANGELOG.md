@@ -2,9 +2,9 @@
 
 Changes that matter to players come first; changes for modders and developers are at the end of each version.
 
-## Unreleased
+## 0.12.0
 
-For KSP 1.8 to 1.12.5, all changes since 0.11.0.
+By Olympic1, 2026. For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 
 ### Before you update an existing save
 
@@ -132,6 +132,7 @@ For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 - `KethaneDetectorAnimator` no longer needs `PartTransform`: it finds `BaseTransform` anywhere in the model.
 - The turbine uses `ModuleEnginesFX` instead of `ModuleEngines`; patches for it may need an update.
 - The drills use the emitter format of the new particle system. Several particle settings that were ignored or mixed up now work, including `lifetimeLoss`, `size` and `outside`.
+- `Kethane.version` is new, for KSP-AVC and CKAN. The build reads the version from it.
 - The build uses SDK-style projects on .NET Framework 4.8.1 and only runs on Windows. The makefiles are gone; `Plugin/Install.cmd` builds and installs everything at once, and `Plugin/Directory.Build.props` has the details.
 
 ## 0.11.0

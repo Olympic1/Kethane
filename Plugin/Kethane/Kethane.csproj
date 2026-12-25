@@ -34,31 +34,17 @@
            Text="GeodesicGrid.dll not found in '$(GeodesicGridDir)'. Build GeodesicGrid.sln (in the GeodesicGrid repository next to this one) first in the same configuration ($(Configuration)), or pass -p:GeodesicGridDir=..." />
   </Target>
 
-  <!-- Kethane.version for KSP-AVC and CKAN, next to Kethane.dll. Version and KSP versions: Directory.Build.props. -->
-  <Target Name="WriteVersionFile" AfterTargets="Build">
-    <PropertyGroup>
-      <KethaneVersionFile>$(OutDir)Kethane.version</KethaneVersionFile>
-      <_VersionJson>{
-  &quot;NAME&quot;: &quot;Kethane&quot;,
-  &quot;VERSION&quot;: { &quot;MAJOR&quot;: $([System.Version]::Parse('$(Version)').Major), &quot;MINOR&quot;: $([System.Version]::Parse('$(Version)').Minor), &quot;PATCH&quot;: $([System.Version]::Parse('$(Version)').Build) },
-  &quot;KSP_VERSION&quot;: { &quot;MAJOR&quot;: $([System.Version]::Parse('$(KSPVersion)').Major), &quot;MINOR&quot;: $([System.Version]::Parse('$(KSPVersion)').Minor), &quot;PATCH&quot;: $([System.Version]::Parse('$(KSPVersion)').Build) },
-  &quot;KSP_VERSION_MIN&quot;: { &quot;MAJOR&quot;: $([System.Version]::Parse('$(KSPVersionMin)').Major), &quot;MINOR&quot;: $([System.Version]::Parse('$(KSPVersionMin)').Minor), &quot;PATCH&quot;: $([System.Version]::Parse('$(KSPVersionMin)').Build) },
-  &quot;KSP_VERSION_MAX&quot;: { &quot;MAJOR&quot;: $([System.Version]::Parse('$(KSPVersionMax)').Major), &quot;MINOR&quot;: $([System.Version]::Parse('$(KSPVersionMax)').Minor), &quot;PATCH&quot;: $([System.Version]::Parse('$(KSPVersionMax)').Build) }
-}</_VersionJson>
-    </PropertyGroup>
-    <WriteLinesToFile File="$(KethaneVersionFile)" Lines="$(_VersionJson)" Overwrite="true" WriteOnlyWhenDifferent="true" />
-  </Target>
-
   <!--
     The old "make install" (of both repositories), in one place:
       GameData\Kethane\Resources\Kethane.cfg
       GameData\Kethane\kethane.ksp                       (AssetBundles)
       GameData\Kethane\Parts\...  and the files listed in Parts\files,
                                                          such as Localization and Tutorials
-      GameData\Kethane\Plugins\Kethane.dll, KethaneParticles.dll, GeodesicGrid.dll, Kethane.version
+      GameData\Kethane\Plugins\Kethane.dll, KethaneParticles.dll, GeodesicGrid.dll
+      GameData\Kethane\Kethane.version                   (for KSP-AVC and CKAN)
     As before, models, textures and sounds are not in the repository and are not copied.
   -->
-  <Target Name="Install" DependsOnTargets="Build;WriteVersionFile">
+  <Target Name="Install" DependsOnTargets="Build">
     <ReadLinesFromFile File="$(RepoRoot)Parts\files">
       <Output TaskParameter="Lines" ItemName="_KethanePartFile" />
     </ReadLinesFromFile>
@@ -68,8 +54,11 @@
     <!-- Entries like ..\KethaneContract.cfg end up in GameData\Kethane itself, as with copy-files. -->
     <Copy SourceFiles="@(_KethanePartFile->'$(RepoRoot)Parts\%(Identity)')"
           DestinationFiles="@(_KethanePartFile->'$(KSPGameData)\Parts\%(Identity)')" />
-    <Copy SourceFiles="$(TargetPath);$(KethaneVersionFile);$(GeodesicGridDir)GeodesicGrid.dll;@(ReferencePath->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))"
+    <Copy SourceFiles="$(TargetPath);$(GeodesicGridDir)GeodesicGrid.dll;@(ReferencePath->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))"
           DestinationFolder="$(KSPGameData)\Plugins" />
+    <Copy SourceFiles="$(KethaneVersionFile)" DestinationFolder="$(KSPGameData)" />
+    <!-- where builds before 0.12.0 put it -->
+    <Delete Files="$(KSPGameData)\Plugins\Kethane.version" />
 
     <Message Importance="high" Text="Kethane $(Version) ($(Configuration)) installed in $(KSPGameData)" />
   </Target>

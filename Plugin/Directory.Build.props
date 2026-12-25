@@ -29,21 +29,22 @@
   -->
   <Import Project="$(MSBuildThisFileDirectory)KSPDIR.props.user" Condition="Exists('$(MSBuildThisFileDirectory)KSPDIR.props.user')" />
 
+  <!-- The version is in Kethane.version, in the root of the repository: change it only there.
+       That file also has the KSP versions; keep those in step with Utilities\CompatibilityChecker.cs. -->
+  <PropertyGroup>
+    <KethaneVersionFile>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\Kethane.version'))</KethaneVersionFile>
+    <Version>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(KethaneVersionFile)')), '(?s)^.*"VERSION":\s*\{\s*"MAJOR":\s*(\d+),\s*"MINOR":\s*(\d+),\s*"PATCH":\s*(\d+).*$', '$1.$2.$3'))</Version>
+  </PropertyGroup>
+
   <!-- Global assembly information; the rest is in each project's Properties\AssemblyInfo.cs. -->
   <PropertyGroup>
-    <Version>0.11.0</Version>
     <Product>Kethane</Product>
     <Company>MMI, Majiir</Company>
     <Copyright>Copyright © Majiir 2012-2014</Copyright>
-    <!-- Keep the informational version a plain "0.11.0": KethaneData writes it into save games. -->
+    <!-- Keep the informational version a plain "0.12.0": KethaneData writes it into save games. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
     <GenerateAssemblyDescriptionAttribute>false</GenerateAssemblyDescriptionAttribute>
-
-    <!-- KSP versions for Kethane.version (KSP-AVC / CKAN). Keep in step with Utilities\CompatibilityChecker.cs. -->
-    <KSPVersion>1.12.5</KSPVersion>
-    <KSPVersionMin>1.8.0</KSPVersionMin>
-    <KSPVersionMax>1.12.5</KSPVersionMax>
   </PropertyGroup>
 
   <!-- Compiler and output. -->
