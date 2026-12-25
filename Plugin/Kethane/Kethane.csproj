@@ -53,7 +53,8 @@
     The old "make install" (of both repositories), in one place:
       GameData\Kethane\Resources\Kethane.cfg
       GameData\Kethane\kethane.ksp                       (AssetBundles)
-      GameData\Kethane\Parts\...  and the files listed in Parts\files
+      GameData\Kethane\Parts\...  and the files listed in Parts\files,
+                                                         such as Localization and Tutorials
       GameData\Kethane\Plugins\Kethane.dll, KethaneParticles.dll, GeodesicGrid.dll, Kethane.version
     As before, models, textures and sounds are not in the repository and are not copied.
   -->

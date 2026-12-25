@@ -25,6 +25,7 @@ For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 - Parts up to 1.25 m can be moved with EVA construction. The KE-TE15, KE-X130, KE-S210 and the Kerbal Unreconstitutionator also fit in an inventory.
 - The stock engineer's report knows what the Kethane parts consume.
 - Contracts that ask for an engineer with resource converters now count the Kethane converters too.
+- All texts of the parts, menus, windows and the tutorial can be translated. Only English is included for now.
 - Search tags in the editor. The tanks, generator and turbine moved to the matching stock categories.
 
 ### Changed
@@ -77,6 +78,7 @@ For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 - The overlay shows the current contents of the deposits every time you open it.
 - The KE-S110 no longer turns the wrong way around when it passes its starting direction.
 - Opening KerbNet or the map no longer gives errors when a resource or body is unknown.
+- The Kethane button in KerbNet shows its own name instead of "ModeName".
 - The scan tone setting is saved when you quit the game.
 - The scanning tutorial no longer slows the game down by counting every cell in every frame.
 
@@ -115,6 +117,7 @@ For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 
 - The Kethane and KIntakeAir resources have the newer stock fields, such as display name, abbreviation, heat capacity and drain settings. Density and price are unchanged.
 - `KethaneExtractor` and `KethaneConverter` have a new field `SpecialistBonus`: the extra speed per engineer level, 0.05 by default. Set it to 0 to turn the bonus off.
+- The texts are in `GameData/Kethane/Localization`. To add a language, copy the `en-us` node and give it the code of a language that KSP supports, such as `de-de`.
 - All parts use `MODEL` nodes with `rescaleFactor = 1`, and their attach nodes are in metres. The parts keep the same size.
 - `KethaneDetectorAnimator` no longer needs `PartTransform`: it finds `BaseTransform` anywhere in the model.
 - The turbine uses `ModuleEnginesFX` instead of `ModuleEngines`; patches for it may need an update.

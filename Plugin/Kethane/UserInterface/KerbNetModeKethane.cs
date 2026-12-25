@@ -27,8 +27,9 @@ namespace Kethane.UserInterface
 		public override void OnInit ()
 		{
 			name = "Kethane";
+			displayName = Texts.Get("Window_Title");
 			buttonSprite = Resources.Load<Sprite>("Scanners/resource");
-			localCoordinateInfoLabel = "Quantity";
+			localCoordinateInfoLabel = Texts.Get("KerbNet_Quantity");
 			doTerrainContourPass = true;
 			doAnomaliesPass = true;
 			doCoordinatePass = true;
@@ -36,14 +37,14 @@ namespace Kethane.UserInterface
 			resourceDefinitions = KethaneController.ResourceDefinitions.ToList();
 			resourceIndex = 0;
 			if (resourceDefinitions.Count == 0) {
-				customButtonCaption = "Resource: (none)";
+				customButtonCaption = Texts.Format("KerbNet_Resource", Texts.Get("Map_None"));
 				return;
 			}
 			resource = resourceDefinitions[resourceIndex];
 
-			customButtonCaption = "Resource: " + resource.Resource;
+			customButtonCaption = Texts.Format("KerbNet_Resource", Texts.ResourceName(resource.Resource));
 			customButtonCallback = OnResourceClick;
-			customButtonTooltip = "Cycle Displayed Resource";
+			customButtonTooltip = Texts.Get("KerbNet_Cycle");
 		}
 
 		void OnResourceClick ()
@@ -55,7 +56,7 @@ namespace Kethane.UserInterface
 				resourceIndex = 0;
 			}
 			resource = resourceDefinitions[resourceIndex];
-			customButtonCaption = "Resource: " + resource.Resource;
+			customButtonCaption = Texts.Format("KerbNet_Resource", Texts.ResourceName(resource.Resource));
 			KerbNetDialog.Instance.ActivateDisplayMode (this);
 		}
 

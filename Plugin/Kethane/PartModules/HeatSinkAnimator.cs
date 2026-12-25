@@ -90,7 +90,7 @@ namespace Kethane.PartModules
             }
         }
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Cooling Efficiency", guiFormat = "P1")]
+        [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Converter_CoolingEfficiency", guiFormat = "P1")]
         public float CoolingEfficiency;
 
         public override void OnFixedUpdate()

@@ -1,6 +1,9 @@
 ../Grid.cfg
 ../KethaneContract.cfg
+../Localization/Localization_Configs.cfg
+../Localization/Localization_Plugin.cfg
 ../Particles.cfg
+../Tutorials/kethane_scanning.sfs
 kethane_1m_converter/part.cfg
 kethane_2m_converter/part.cfg
 kethane_generator/part.cfg

@@ -62,7 +62,7 @@ namespace Kethane.PartModules
         public static string GetSpecialistInfo(float bonusPerLevel)
         {
             if (bonusPerLevel <= 0) { return ""; }
-            return String.Format("\nEngineer Bonus: +{0:P0} to +{1:P0}", bonusPerLevel, 6 * bonusPerLevel);
+            return Texts.Format("EngineerBonus", bonusPerLevel.ToString("P0"), (6 * bonusPerLevel).ToString("P0"));
         }
 
         // for IResourceConsumer (engineer's report and fuel flow overlay)

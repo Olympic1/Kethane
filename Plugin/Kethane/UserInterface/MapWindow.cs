@@ -43,32 +43,32 @@ namespace Kethane.UserInterface
                 new DialogGUIHorizontalLayout(TextAnchor.MiddleCenter,
                     new DialogGUIButton("<", () => MapOverlay.SelectNextResource(-1), hasMultipleResources, 30, 30, false, HighLogic.UISkin.button),
                     new DialogGUIFlexibleSpace(),
-                    new DialogGUILabel(() => "<b>" + MapOverlay.SelectedResource + "</b>"),
+                    new DialogGUILabel(() => "<b>" + Texts.ResourceName(MapOverlay.SelectedResource) + "</b>"),
                     new DialogGUIFlexibleSpace(),
                     new DialogGUIButton(">", () => MapOverlay.SelectNextResource(1), hasMultipleResources, 30, 30, false, HighLogic.UISkin.button)),
-                new DialogGUIToggle(() => MapOverlay.ShowOverlay, "Show resource map", b => MapOverlay.ShowOverlay = b),
-                new DialogGUIToggle(() => MapOverlay.AutoShow, "Show map when scanning starts", b => MapOverlay.AutoShow = b),
-                new DialogGUIToggle(() => KethaneDetector.ScanningSound, "Scan tone", setScanningSound),
+                new DialogGUIToggle(() => MapOverlay.ShowOverlay, Texts.Get("Window_ShowMap"), b => MapOverlay.ShowOverlay = b),
+                new DialogGUIToggle(() => MapOverlay.AutoShow, Texts.Get("Window_AutoShow"), b => MapOverlay.AutoShow = b),
+                new DialogGUIToggle(() => KethaneDetector.ScanningSound, Texts.Get("Window_ScanTone"), setScanningSound),
             };
 
             if (MapOverlay.DebugEnabled)
             {
                 rows.Add(new DialogGUISpace(6));
-                rows.Add(new DialogGUILabel("<b>Debug</b>", true));
-                rows.Add(new DialogGUIToggle(() => MapOverlay.RevealAll, "Reveal unscanned cells", b => overlay.SetRevealAll(b)));
-                rows.Add(new DialogGUIButton(() => "Reset data: " + overlay.BodyName, overlay.ResetBodyData, () => overlay.HasBody, Width - 20, 30, false, HighLogic.UISkin.button));
-                rows.Add(new DialogGUIButton("Reset generator config", overlay.ResetGeneratorConfig, () => overlay.HasBody, Width - 20, 30, false, HighLogic.UISkin.button));
-                rows.Add(new DialogGUIButton(() => "Export data (" + (MapOverlay.RevealAll ? "all" : "scanned") + ")", MapOverlay.Export, () => KethaneData.Current != null, Width - 20, 30, false, HighLogic.UISkin.button));
+                rows.Add(new DialogGUILabel("<b>" + Texts.Get("Window_Debug") + "</b>", true));
+                rows.Add(new DialogGUIToggle(() => MapOverlay.RevealAll, Texts.Get("Window_RevealAll"), b => overlay.SetRevealAll(b)));
+                rows.Add(new DialogGUIButton(() => Texts.Format("Window_ResetBody", overlay.BodyName), overlay.ResetBodyData, () => overlay.HasBody, Width - 20, 30, false, HighLogic.UISkin.button));
+                rows.Add(new DialogGUIButton(Texts.Get("Window_ResetConfig"), overlay.ResetGeneratorConfig, () => overlay.HasBody, Width - 20, 30, false, HighLogic.UISkin.button));
+                rows.Add(new DialogGUIButton(() => Texts.Get(MapOverlay.RevealAll ? "Window_ExportAll" : "Window_ExportScanned"), MapOverlay.Export, () => KethaneData.Current != null, Width - 20, 30, false, HighLogic.UISkin.button));
             }
 
             // dismisses the window, which ends in onClosedByGame below
             rows.Add(new DialogGUISpace(6));
-            rows.Add(new DialogGUIButton("Close", () => { }, Width - 20, 30, true, HighLogic.UISkin.button));
+            rows.Add(new DialogGUIButton(Texts.Get("Window_Close"), () => { }, Width - 20, 30, true, HighLogic.UISkin.button));
 
             // KSP moves the window to the position given here once its size is
             // known. That is only exact at a UI scale of 100%: see Update.
             var rect = new Rect(position.x, position.y, Width, 100);
-            var options = new MultiOptionDialog(DialogName, "", "Kethane", HighLogic.UISkin, rect, new DialogGUIVerticalLayout(rows.ToArray()));
+            var options = new MultiOptionDialog(DialogName, "", Texts.Get("Window_Title"), HighLogic.UISkin, rect, new DialogGUIVerticalLayout(rows.ToArray()));
             var spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), options, false, HighLogic.UISkin, false);
             dialog = spawned;
             settling = 3;

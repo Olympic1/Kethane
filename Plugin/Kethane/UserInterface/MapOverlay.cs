@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using KSP.Localization;
 using KSP.UI.Screens;
 
 namespace Kethane.UserInterface
@@ -84,7 +85,7 @@ namespace Kethane.UserInterface
 
         // needs a body and a resource, which are only there once the overlay was shown
         internal bool HasBody { get { return body != null && resource != null && resource.Resource == SelectedResource && KethaneData.Current != null; } }
-        internal string BodyName { get { return body != null ? body.name : "(none)"; } }
+        internal string BodyName { get { return body != null ? body.displayName.LocalizeRemoveGender() : Texts.Get("Map_None"); } }
 
         internal static void SelectNextResource(int step)
         {
@@ -377,7 +378,7 @@ namespace Kethane.UserInterface
 
             var mouse = Event.current.mousePosition;
             var position = new Rect(mouse.x + 16, mouse.y + 4, 180, 32);
-            GUILayout.Window(12359, position, mouseWindow, "Resource Info");
+            GUILayout.Window(12359, position, mouseWindow, Texts.Get("Map_Title"));
         }
 
         private void mouseWindow(int windowId)
@@ -390,25 +391,25 @@ namespace Kethane.UserInterface
             GUILayout.BeginVertical();
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Center:");
+            GUILayout.Label(Texts.Get("Map_Center"));
             GUILayout.FlexibleSpace();
-            GUILayout.Label(String.Format("{0:F1} {1}, {2:F1} {3}", Math.Abs(lat), lat < 0 ? "S" : "N", Math.Abs(lon), lon < 0 ? "W" : "E"));
+            GUILayout.Label(String.Format("{0:F1} {1}, {2:F1} {3}", Math.Abs(lat), Texts.Get(lat < 0 ? "Map_South" : "Map_North"), Math.Abs(lon), Texts.Get(lon < 0 ? "Map_West" : "Map_East")));
             GUILayout.EndHorizontal();
 
             foreach (var definition in KethaneController.ResourceDefinitions)
             {
                 GUILayout.BeginHorizontal();
 
-                GUILayout.Label(String.Format("{0}:", definition.Resource));
+                GUILayout.Label(Texts.Format("Map_Resource", Texts.ResourceName(definition.Resource)));
                 GUILayout.FlexibleSpace();
                 if (revealAll || KethaneData.Current[definition.Resource][body].IsCellScanned(cell))
                 {
                     var deposit = KethaneData.Current[definition.Resource][body].Resources.GetQuantity(cell);
-                    GUILayout.Label(deposit != null ? String.Format("{0:N1}", deposit.Value) : "(none)");
+                    GUILayout.Label(deposit != null ? String.Format("{0:N1}", deposit.Value) : Texts.Get("Map_None"));
                 }
                 else
                 {
-                    GUILayout.Label("(no data)");
+                    GUILayout.Label(Texts.Get("Map_NoData"));
                 }
 
                 GUILayout.EndHorizontal();

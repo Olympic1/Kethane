@@ -11,7 +11,7 @@ namespace Kethane.PartModules
     public class KethaneDetector : PartModule, IResourceConsumer
     {
         private const string groupName = "KethaneDetector";
-        private const string groupTitle = "Kethane Detector";
+        private const string groupTitle = "#autoLOC_Kethane_Detector_Group";
 
         public static bool ScanningSound
         {
@@ -36,7 +36,7 @@ namespace Kethane.PartModules
         internal List<string> resources;
 		internal KethaneProtoDetector scanner;
 
-        [KSPEvent(guiActive = true, guiName = "Activate Detector", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_Activate", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void EnableDetection()
         {
             SetDetecting(true);
@@ -54,48 +54,48 @@ namespace Kethane.PartModules
 			}
         }
 
-        [KSPEvent(guiActive = true, guiName = "Deactivate Detector", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_Deactivate", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void DisableDetection()
         {
             SetDetecting(false);
         }
 
-        [KSPAction("Activate Detector")]
+        [KSPAction("#autoLOC_Kethane_Detector_Activate")]
         public void EnableDetectionAction(KSPActionParam param)
         {
             EnableDetection();
         }
 
-        [KSPAction("Deactivate Detector")]
+        [KSPAction("#autoLOC_Kethane_Detector_Deactivate")]
         public void DisableDetectionAction(KSPActionParam param)
         {
             DisableDetection();
         }
 
-        [KSPAction("Toggle Detector")]
+        [KSPAction("#autoLOC_Kethane_Detector_Toggle")]
         public void ToggleDetectionAction(KSPActionParam param)
         {
             SetDetecting(!IsDetecting);
         }
 
-        [KSPEvent(guiActive = true, guiName = "Enable Scan Tone", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_EnableTone", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void EnableSounds()
         {
             ScanningSound = true;
         }
 
-        [KSPEvent(guiActive = true, guiName = "Disable Scan Tone", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_DisableTone", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void DisableSounds()
         {
             ScanningSound = false;
         }
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Status", groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Status", groupName = groupName, groupDisplayName = groupTitle)]
         public string Status;
 
         public override string GetModuleDisplayName()
         {
-            return groupTitle;
+            return Texts.Get("Detector_Group");
         }
 
         public List<PartResourceDefinition> GetConsumedResources()
@@ -105,7 +105,7 @@ namespace Kethane.PartModules
 
         public override string GetInfo()
         {
-            return String.Format("Maximum Altitude: {0:N0}m\nPower Consumption: {1:F2}/s\nScanning Period: {2:F2}s\nDetects: {3}", DetectingHeight, PowerConsumption, DetectingPeriod, String.Join(", ", resources.ToArray()));
+            return Texts.Format("Detector_Info", DetectingHeight.ToString("N0"), PowerConsumption.ToString("F2"), DetectingPeriod.ToString("F2"), String.Join(", ", resources.Select(Texts.ResourceName).ToArray()));
         }
 
         public override void OnStart(PartModule.StartState state)
@@ -141,16 +141,16 @@ namespace Kethane.PartModules
             {
                 if (IsDetecting && scanner != null)
                 {
-                    Status = scanner.powerRatio > 0 ? "Active" : "Insufficient Power";
+                    Status = scanner.powerRatio > 0 ? Texts.Get("Detector_Active") : Texts.Get("NoPower");
                 }
                 else
                 {
-                    Status = "Idle";
+                    Status = Texts.Get("Detector_Idle");
                 }
             }
             else
             {
-                Status = "Out Of Range";
+                Status = Texts.Get("Detector_OutOfRange");
             }
 
             foreach (var animator in part.Modules.OfType<IDetectorAnimator>())

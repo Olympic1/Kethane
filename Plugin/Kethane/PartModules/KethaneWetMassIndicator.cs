@@ -10,7 +10,7 @@ namespace Kethane.PartModules
 
         public override string GetInfo()
         {
-            return String.Format("{0}: {1:0.###}t", Label ?? "Wet Mass", (float)this.part.Resources.Cast<PartResource>().Sum(r => r.maxAmount * PartResourceLibrary.Instance.GetDefinition(r.resourceName).density) + this.part.mass);
+            return Texts.Format("WetMass_Info", Label ?? Texts.Get("WetMass"), ((float)this.part.Resources.Cast<PartResource>().Sum(r => r.maxAmount * PartResourceLibrary.Instance.GetDefinition(r.resourceName).density) + this.part.mass).ToString("0.###"));
         }
     }
 }

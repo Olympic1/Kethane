@@ -30,7 +30,7 @@ namespace Kethane.PartModules
         }
 
         private const string groupName = "KethaneConverter";
-        private const string groupTitle = "Kethane Converter";
+        private const string groupTitle = "#autoLOC_Kethane_Converter_Group";
 
         [KSPField(isPersistant = false)]
         public bool AlwaysActive;
@@ -45,7 +45,7 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false)]
         public float SpecialistBonus = 0.05f;
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Converter", groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Converter", groupName = groupName, groupDisplayName = groupTitle)]
         public string Status = "";
 
         [KSPField(isPersistant = true)]
@@ -58,6 +58,9 @@ namespace Kethane.PartModules
 
         private HeatSinkAnimator heatsink;
 
+        private string statusText;
+        private string statusArgument;
+
         private Dictionary<string, double> resourceActivity = new Dictionary<string, double>();
 
         public Dictionary<string, double> ResourceActivity
@@ -65,31 +68,31 @@ namespace Kethane.PartModules
             get { return new Dictionary<string, double>(resourceActivity); }
         }
 
-        [KSPEvent(guiActive = true, guiName = "Activate Converter", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Converter_Activate", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void ActivateConverter()
         {
             IsEnabled = true;
         }
 
-        [KSPEvent(guiActive = true, guiName = "Deactivate Converter", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Converter_Deactivate", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void DeactivateConverter()
         {
             IsEnabled = false;
         }
 
-        [KSPAction("Activate Converter")]
+        [KSPAction("#autoLOC_Kethane_Converter_Activate")]
         public void ActivateConverterAction(KSPActionParam param)
         {
             ActivateConverter();
         }
 
-        [KSPAction("Deactivate Converter")]
+        [KSPAction("#autoLOC_Kethane_Converter_Deactivate")]
         public void DeactivateConverterAction(KSPActionParam param)
         {
             DeactivateConverter();
         }
 
-        [KSPAction("Toggle Converter")]
+        [KSPAction("#autoLOC_Kethane_Converter_Toggle")]
         public void ToggleConverterAction(KSPActionParam param)
         {
             IsEnabled = !IsEnabled;
@@ -97,7 +100,7 @@ namespace Kethane.PartModules
 
         public override string GetModuleDisplayName()
         {
-            return groupTitle;
+            return Texts.Get("Converter_Group");
         }
 
         public List<PartResourceDefinition> GetConsumedResources()
@@ -111,12 +114,11 @@ namespace Kethane.PartModules
             sb.AppendLine(Label);
             if (HeatProduction > 0)
             {
-                sb.AppendFormat("<b>Waste heat production:</b> {0:F1}", HeatProduction);
-                sb.AppendLine();
+                sb.AppendLine(Texts.Format("Converter_Heat", HeatProduction.ToString("F1")));
             }
-            getRateGroupInfo(sb, "Inputs", inputRates);
-            getRateGroupInfo(sb, "Outputs", outputRates);
-            sb.Append(PartExtensions.GetSpecialistInfo(SpecialistBonus).TrimStart('\n'));
+            getRateGroupInfo(sb, Texts.Get("Converter_Inputs"), inputRates);
+            getRateGroupInfo(sb, Texts.Get("Converter_Outputs"), outputRates);
+            sb.Append(PartExtensions.GetSpecialistInfo(SpecialistBonus));
             return sb.ToString();
         }
 
@@ -124,14 +126,11 @@ namespace Kethane.PartModules
         {
             sb.Append("<b><color=#99ff00ff>");
             sb.Append(heading);
-            sb.AppendLine(":</color></b>");
+            sb.AppendLine("</color></b>");
             foreach (var rate in rates)
             {
-                sb.AppendFormat("- <b>{0}</b>: {1:N2}/s", rate.Resource, rate.Rate);
-                if (rate.Optional) {
-                    sb.Append(" (optional)");
-                }
-                sb.AppendLine();
+                sb.Append("- ");
+                sb.AppendLine(Texts.Format(rate.Optional ? "Converter_RateOptional" : "Converter_Rate", Texts.ResourceName(rate.Resource), rate.Rate.ToString("N2")));
             }
         }
 
@@ -161,7 +160,7 @@ namespace Kethane.PartModules
 
             if (Label == null)
             {
-                Label = String.Join("/", outputRates.Select(r => r.Resource).ToArray());
+                Label = String.Join("/", outputRates.Select(r => Texts.ResourceName(r.Resource)).ToArray());
             }
         }
 
@@ -189,9 +188,9 @@ namespace Kethane.PartModules
         {
             loadConfig();
 
-            Actions["ActivateConverterAction"].guiName = Events["ActivateConverter"].guiName = String.Format("Activate {0} Converter", Label);
-            Actions["DeactivateConverterAction"].guiName = Events["DeactivateConverter"].guiName = String.Format("Deactivate {0} Converter", Label);
-            Actions["ToggleConverterAction"].guiName = String.Format("Toggle {0} Converter", Label);
+            Actions["ActivateConverterAction"].guiName = Events["ActivateConverter"].guiName = Texts.Format("Converter_ActivateNamed", Label);
+            Actions["DeactivateConverterAction"].guiName = Events["DeactivateConverter"].guiName = Texts.Format("Converter_DeactivateNamed", Label);
+            Actions["ToggleConverterAction"].guiName = Texts.Format("Converter_ToggleNamed", Label);
 
             Events["ActivateConverter"].guiActive = Events["DeactivateConverter"].guiActive = !AlwaysActive;
 
@@ -227,7 +226,7 @@ namespace Kethane.PartModules
             resourceActivity.Clear();
             if (!IsEnabled && !AlwaysActive)
             {
-                Status = "Off";
+                setStatus("Off");
                 return;
             }
 
@@ -237,15 +236,17 @@ namespace Kethane.PartModules
             // the scarcest input or fullest output sets the pace
             double ratio = 1;
             string limit = null;
+            string limitResource = null;
+            var overheated = false;
             foreach (var rate in inputRates)
             {
                 if (rate.Optional) { continue; }
-                limitRatio(rate, timeStep(rate, speed), "No {0}", ref ratio, ref limit);
+                limitRatio(rate, timeStep(rate, speed), "Converter_Missing", ref ratio, ref limit, ref limitResource);
             }
             foreach (var rate in outputRates)
             {
                 if (rate.Optional) { continue; }
-                limitRatio(rate, -speed, "{0} Full", ref ratio, ref limit);
+                limitRatio(rate, -speed, "Converter_Full", ref ratio, ref limit, ref limitResource);
             }
 
             var heatRequest = (float)ratio * HeatProduction * TimeWarp.fixedDeltaTime;
@@ -253,7 +254,7 @@ namespace Kethane.PartModules
             {
                 var cooling = heatsink.AddHeat(heatRequest) / heatRequest;
                 ratio *= cooling;
-                if (cooling < 0.99f) { limit = "Overheated"; }
+                overheated = cooling < 0.99f;
             }
 
             foreach (var rate in inputRates)
@@ -265,9 +266,18 @@ namespace Kethane.PartModules
                 resourceActivity[rate.Resource] = this.part.RequestResource(rate.Resource, -rate.Rate * speed * ratio);
             }
 
-            Status = ratio <= 0.001 ? limit
-                : limit == "Overheated" ? String.Format("Cooling ({0:P0})", ratio)
-                : String.Format("Running ({0:P0})", ratio);
+            if (ratio > 0.001) { setStatus(overheated ? "Converter_Cooling" : "Converter_Running", ratio.ToString("P0")); }
+            else if (overheated) { setStatus("Converter_Overheated"); }
+            else { setStatus(limit, Texts.ResourceName(limitResource)); }
+        }
+
+        // This runs every physics step: only build the text when it changes.
+        private void setStatus(string text, string argument = null)
+        {
+            if (text == statusText && argument == statusArgument) { return; }
+            statusText = text;
+            statusArgument = argument;
+            Status = argument == null ? Texts.Get(text) : Texts.Format(text, argument);
         }
 
         private static double timeStep(ResourceRate rate, double speed)
@@ -275,13 +285,14 @@ namespace Kethane.PartModules
             return rate.Resource == "ElectricCharge" ? TimeWarp.fixedDeltaTime : speed;
         }
 
-        private void limitRatio(ResourceRate rate, double time, string message, ref double ratio, ref string limit)
+        private void limitRatio(ResourceRate rate, double time, string message, ref double ratio, ref string limit, ref string limitResource)
         {
             var available = ResourceCapacity(rate * time) / Math.Abs(rate.Rate * time);
             if (available < ratio)
             {
                 ratio = Math.Max(0, available);
-                limit = String.Format(message, rate.Resource);
+                limit = message;
+                limitResource = rate.Resource;
             }
         }
     }

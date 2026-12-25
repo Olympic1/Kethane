@@ -1,8 +1,8 @@
 GAME
 {
 	version = 0.21.1
-	Title = Kethane Scanning
-	Description = Learn how to use Kethane detectors and view scan results on the interactive planetary grid.
+	Title = #autoLOC_Kethane_Tutorial_Title
+	Description = #autoLOC_Kethane_Tutorial_Desc
 	Mode = 3
 	scene = 7
 	flag = Kethane/Flags/Kethane 1

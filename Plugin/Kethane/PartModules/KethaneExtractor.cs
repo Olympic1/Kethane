@@ -34,7 +34,7 @@ namespace Kethane.PartModules
         }
 
         private const string groupName = "KethaneDrill";
-        private const string groupTitle = "Kethane Drill";
+        private const string groupTitle = "#autoLOC_Kethane_Drill_Group";
 
         private IExtractorAnimator animator;
 
@@ -47,10 +47,10 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false)]
         public float SpecialistBonus = 0.05f;
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Status", groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Status", groupName = groupName, groupDisplayName = groupTitle)]
         public string Status;
 
-        [KSPField(isPersistant = false, guiActive = false, guiName = "Extraction Rate", guiFormat = "F2", guiUnits = "/s", groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPField(isPersistant = false, guiActive = false, guiName = "#autoLOC_Kethane_Drill_ExtractionRate", guiFormat = "F2", guiUnits = "/s", groupName = groupName, groupDisplayName = groupTitle)]
         public float ExtractionRate;
 
         [KSPField(isPersistant = false)]
@@ -109,31 +109,31 @@ namespace Kethane.PartModules
             resources = config.GetNodes("Resource").Select(n => new Resource(n)).ToList();
         }
 
-        [KSPEvent(guiActive = true, guiName = "Deploy Drill", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Drill_Deploy", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void DeployDrill()
         {
             animator.Deploy();
         }
 
-        [KSPEvent(guiActive = true, guiName = "Retract Drill", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Drill_Retract", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void RetractDrill()
         {
             animator.Retract();
         }
 
-        [KSPAction("Deploy Drill")]
+        [KSPAction("#autoLOC_Kethane_Drill_Deploy")]
         public void DeployDrillAction(KSPActionParam param)
         {
             DeployDrill();
         }
 
-        [KSPAction("Retract Drill")]
+        [KSPAction("#autoLOC_Kethane_Drill_Retract")]
         public void RetractDrillAction(KSPActionParam param)
         {
             RetractDrill();
         }
 
-        [KSPAction("Toggle Drill")]
+        [KSPAction("#autoLOC_Kethane_Drill_Toggle")]
         public void ToggleDrillAction(KSPActionParam param)
         {
             if (animator.CurrentState == ExtractorState.Deployed || animator.CurrentState == ExtractorState.Deploying)
@@ -148,13 +148,14 @@ namespace Kethane.PartModules
 
         public override string GetModuleDisplayName()
         {
-            return groupTitle;
+            return Texts.Get("Drill_Group");
         }
 
         public override string GetInfo()
         {
-            return String.Concat(resources.Select(r => String.Format("{0} Rate: {1:F2}/s\n", r.Name, r.Rate)).ToArray())
-                + String.Format("Power Consumption: {0:F2}/s", PowerConsumption)
+            return String.Concat(resources.Select(r => Texts.Format("Drill_Rate", Texts.ResourceName(r.Name), r.Rate.ToString("F2")) + "\n").ToArray())
+                + Texts.Format("Drill_Power", PowerConsumption.ToString("F2"))
+                + "\n"
                 + PartExtensions.GetSpecialistInfo(SpecialistBonus);
         }
 
@@ -178,7 +179,7 @@ namespace Kethane.PartModules
                 Fields["ExtractionRate"].guiActive = deployed;
                 MonoUtilities.RefreshPartContextWindow(part);
             }
-            Status = deployed && drillStatus != null ? drillStatus : state.ToString();
+            Status = deployed && drillStatus != null ? drillStatus : Texts.Get("Drill_" + state);
 
             if (!HighLogic.LoadedSceneIsFlight) { return; }
 
@@ -207,7 +208,7 @@ namespace Kethane.PartModules
             RaycastHit hitInfo;
             if (!raycastGround(out hitInfo))
             {
-                drillStatus = "No Ground Contact";
+                drillStatus = Texts.Get("Drill_NoGround");
                 return;
             }
 
@@ -234,10 +235,10 @@ namespace Kethane.PartModules
             }
 
             ExtractionRate = (float)(extracted / TimeWarp.fixedDeltaTime);
-            drillStatus = !foundDeposit ? "No Deposit"
-                : energyRatio <= 0 ? "Insufficient Power"
-                : extracted <= 0 ? "Tanks Full"
-                : "Drilling";
+            drillStatus = !foundDeposit ? Texts.Get("Drill_NoDeposit")
+                : energyRatio <= 0 ? Texts.Get("NoPower")
+                : extracted <= 0 ? Texts.Get("Drill_TanksFull")
+                : Texts.Get("Drill_Drilling");
         }
 
         private bool isOverDeposit()

@@ -9,7 +9,7 @@ namespace Kethane.PartModules
     public class KethaneGenerator : PartModule, IResourceConsumer
     {
         private const string groupName = "KethaneGenerator";
-        private const string groupTitle = "Kethane Generator";
+        private const string groupTitle = "#autoLOC_Kethane_Generator_Group";
 
         [KSPField(isPersistant = false)]
         public float KethaneRate;
@@ -26,10 +26,10 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false)]
         public float MinEmission;
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Output", guiFormat = "P1", groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Generator_Output", guiFormat = "P1", groupName = groupName, groupDisplayName = groupTitle)]
         public double Output;
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Status", groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Status", groupName = groupName, groupDisplayName = groupTitle)]
         public string Status = "";
 
         [KSPField(isPersistant = true)]
@@ -47,25 +47,25 @@ namespace Kethane.PartModules
         private TimedMovingAverage fanSpeed = new TimedMovingAverage(1);
         private Func<double, double> logistic = x => (1 / (Math.Exp(15 * x - 10.5) + 1));
 
-        [KSPEvent(guiActive = true, guiName = "Enable Generator", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Generator_Enable", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void Enable()
         {
             Enabled = true;
         }
 
-        [KSPEvent(guiActive = true, guiName = "Disable Generator", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Generator_Disable", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void Disable()
         {
             Enabled = false;
         }
 
-        [KSPAction("Enable Generator")]
+        [KSPAction("#autoLOC_Kethane_Generator_Enable")]
         public void EnableAction(KSPActionParam param) { Enable(); }
 
-        [KSPAction("Disable Generator")]
+        [KSPAction("#autoLOC_Kethane_Generator_Disable")]
         public void DisableAction(KSPActionParam param) { Disable(); }
 
-        [KSPAction("Toggle Generator")]
+        [KSPAction("#autoLOC_Kethane_Generator_Toggle")]
         public void ToggleAction(KSPActionParam param)
         {
             Enabled = !Enabled;
@@ -148,13 +148,13 @@ namespace Kethane.PartModules
             part.RequestResource("XenonGas", -kethaneDrawn * xenonRatio());
 
             Output = output.Average;
-            Status = !Enabled ? "Off" : !wanted ? "Idle (batteries charged)" : kethaneDrawn > 0 ? "Running" : "No Kethane";
+            Status = !Enabled ? Texts.Get("Off") : !wanted ? Texts.Get("Generator_Idle") : kethaneDrawn > 0 ? Texts.Get("Generator_Running") : Texts.Format("Generator_NoFuel", Texts.ResourceName("Kethane"));
             part.RequestResource("ElectricCharge", -Output * PowerRate * TimeWarp.fixedDeltaTime);
         }
 
         public override string GetInfo()
         {
-            return String.Format("Kethane Consumption: {0:F1}L/s\nPower Generation: {1:F1}/s\nXenonGas Byproduct: {2:F2}L/s", KethaneRate, PowerRate, KethaneRate * xenonRatio());
+            return Texts.Format("Generator_Info", Texts.ResourceName("Kethane"), KethaneRate.ToString("F1"), PowerRate.ToString("F1"), Texts.ResourceName("XenonGas"), (KethaneRate * xenonRatio()).ToString("F2"));
         }
 
         // units of xenon per unit of Kethane
@@ -166,7 +166,7 @@ namespace Kethane.PartModules
 
         public override string GetModuleDisplayName()
         {
-            return groupTitle;
+            return Texts.Get("Generator_Group");
         }
 
         public List<PartResourceDefinition> GetConsumedResources()

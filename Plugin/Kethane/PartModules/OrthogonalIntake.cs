@@ -17,7 +17,7 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false)]
         public float SpeedFlowRate;
 
-        [KSPField(isPersistant = false, guiActive = true, guiName = "Intake Flow Rate", guiFormat = "F1", guiUnits = "L/s")]
+        [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_IntakeFlowRate", guiFormat = "F1", guiUnits = "L/s")]
         public float AirFlow;
 
         private ModuleEngines engine;

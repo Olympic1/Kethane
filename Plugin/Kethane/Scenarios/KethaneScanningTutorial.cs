@@ -52,7 +52,7 @@ namespace Kethane.Scenarios
             #region Introduction
 
             introduction = new TutorialPage("introduction");
-            introduction.windowTitle = "Kethane Scanning Tutorial";
+            introduction.windowTitle = Texts.Get("Tutorial_WindowTitle");
 
             introduction.OnEnter = s =>
             {
@@ -61,8 +61,8 @@ namespace Kethane.Scenarios
 
 			introduction.SetDialog(new MultiOptionDialog("", "", "", null, dRect,
 														new DialogGUIVerticalLayout(true),
-														new DialogGUILabel("Hi there! Today we're going to use satellites to scan for Kethane, a valuable resource found all around the Kerbal system. Kethane can be processed into rocket fuel or burned in special engines, but we'll have to find it first.\n\nWe'll be controlling a Mun satellite together from here at KSC. It's been equipped with a Kethane survey unit and solar panels for power. Let's get started!", false, true),
-														new DialogGUIButton("Next", delegate { Tutorial.GoToNextPage(); }, true)));
+														new DialogGUILabel(Texts.Get("Tutorial_Introduction"), false, true),
+														new DialogGUIButton(Texts.Get("Tutorial_Next"), delegate { Tutorial.GoToNextPage(); }, true)));
 
             Tutorial.AddPage(introduction);
 
@@ -71,7 +71,7 @@ namespace Kethane.Scenarios
             #region Grid
 
             grid = new TutorialPage("grid");
-            grid.windowTitle = "Kethane Scanning Tutorial";
+            grid.windowTitle = Texts.Get("Tutorial_WindowTitle");
 
             grid.OnEnter = s =>
             {
@@ -83,8 +83,8 @@ namespace Kethane.Scenarios
 
 			grid.SetDialog(new MultiOptionDialog("", "", "", null, dRect,
 												new DialogGUIVerticalLayout(true),
-												new DialogGUILabel("Here we are in the map view. The cellular grid around the Mun will display resource scan data once we've collected it.\n\nYou can hide the grid or switch to other resources (if you have other resource mods installed) in the Kethane window. Open it with the hexagon button in the toolbar. The grid will appear around whatever planet or moon you're focused on, so you can view scan data from anywhere in the system.\n\nTake a moment to get comfortable with the grid controls and we'll continue when you're ready."),
-												new DialogGUIButton("Next", delegate { Tutorial.GoToNextPage(); }, true)));
+												new DialogGUILabel(Texts.Get("Tutorial_Grid")),
+												new DialogGUIButton(Texts.Get("Tutorial_Next"), delegate { Tutorial.GoToNextPage(); }, true)));
 
             grid.OnLeave = s =>
             {
@@ -98,7 +98,7 @@ namespace Kethane.Scenarios
             #region Detector
 
             detector = new TutorialPage("detector");
-            detector.windowTitle = "Kethane Scanning Tutorial";
+            detector.windowTitle = Texts.Get("Tutorial_WindowTitle");
 
             detector.OnEnter = s =>
             {
@@ -108,7 +108,7 @@ namespace Kethane.Scenarios
 
 			detector.SetDialog(new MultiOptionDialog("", "", "", null, dRect,
 													new DialogGUIVerticalLayout(true),
-													new DialogGUILabel("Now, let's get scanning! There's a Kethane detector mounted on the front of the satellite. Right-click it and click \"Activate Detector\" to begin scanning.")));
+													new DialogGUILabel(Texts.Format("Tutorial_Detector", Texts.Get("Detector_Activate")))));
 
             detector.SetAdvanceCondition( delegate
             {
@@ -132,7 +132,7 @@ namespace Kethane.Scenarios
             #region Sounds
 
             sounds = new TutorialPage("sounds");
-            sounds.windowTitle = "Kethane Scanning Tutorial";
+            sounds.windowTitle = Texts.Get("Tutorial_WindowTitle");
 
             sounds.OnEnter = s =>
             {
@@ -142,7 +142,7 @@ namespace Kethane.Scenarios
 
             sounds.SetDialog(new MultiOptionDialog("", "", "", null, dRect,
 												   new DialogGUIVerticalLayout(true),
-												   new DialogGUILabel("Excellent! The detector has turned toward the surface of the Mun, scanning for underground Kethane deposits. You'll occasionally hear beeping or blipping noises as the detector passes over cells on the grid. A louder tone indicates the presence of Kethane directly underneath the satellite.\n\nWhen you're ready, open the map view and we'll take a look at the results.")));
+												   new DialogGUILabel(Texts.Get("Tutorial_Sounds"))));
 
             sounds.SetAdvanceCondition( delegate
             {
@@ -161,7 +161,7 @@ namespace Kethane.Scenarios
             #region Colors
 
             colors = new TutorialPage("colors");
-            colors.windowTitle = "Kethane Scanning Tutorial";
+            colors.windowTitle = Texts.Get("Tutorial_WindowTitle");
 
             colors.OnEnter = s =>
             {
@@ -170,8 +170,8 @@ namespace Kethane.Scenarios
 
             colors.SetDialog(new MultiOptionDialog("", "", "", null, dRect,
 												   new DialogGUIVerticalLayout(true),
-												   new DialogGUILabel("Now that we're scanning, you can see that some cells on the grid have changed color. Green cells indicate the presence of Kethane, and light gray cells have been scanned but nothing was found underneath.\n\nFor detailed information, you can hover your mouse over a cell on the grid. When you hover over a resource deposit, the quantity available for mining will also be displayed."),
-												   new DialogGUIButton("Next", delegate { Tutorial.GoToNextPage(); }, true)));
+												   new DialogGUILabel(Texts.Get("Tutorial_Colors")),
+												   new DialogGUIButton(Texts.Get("Tutorial_Next"), delegate { Tutorial.GoToNextPage(); }, true)));
 
             Tutorial.AddPage(colors);
 
@@ -180,7 +180,7 @@ namespace Kethane.Scenarios
             #region Timewarp
 
             timewarp = new TutorialPage("timewarp");
-            timewarp.windowTitle = "Kethane Scanning Tutorial";
+            timewarp.windowTitle = Texts.Get("Tutorial_WindowTitle");
 
             timewarp.OnEnter = s =>
             {
@@ -191,12 +191,12 @@ namespace Kethane.Scenarios
 			surfaceCoverageLabel = new DialogGUILabel("");
 			surfaceCoverageLabel.GetString = () =>
 			{
-				return String.Format("<b><color=#14b01a>Surface Coverage: {0:P2}</color></b>", surfaceCoverage);
+				return "<b><color=#14b01a>" + Texts.Format("Tutorial_Coverage", surfaceCoverage.ToString("P2")) + "</color></b>";
 			};
 
             timewarp.SetDialog(new MultiOptionDialog("", "", "", null, dRect,
 													 new DialogGUIVerticalLayout(true),
-													 new DialogGUILabel("Scanning the Mun is going to take a while at this rate. Luckily, we can send our satellite into time warp to finish the job faster. Note that while warping, the detector will lose some data, but overall it will still work faster.\n\nUse time warp to get 2% of the Mun scanned. Watch your battery levels as you approach the dark side. Detectors use a lot of power!"),
+													 new DialogGUILabel(Texts.Get("Tutorial_Timewarp")),
 													 surfaceCoverageLabel));
 
             timewarp.OnUpdate = () =>
@@ -222,7 +222,7 @@ namespace Kethane.Scenarios
             #region Conclusion
 
             conclusion = new TutorialPage("conclusion");
-            conclusion.windowTitle = "Kethane Scanning Tutorial";
+            conclusion.windowTitle = Texts.Get("Tutorial_WindowTitle");
 
             conclusion.OnEnter = s =>
             {
@@ -232,8 +232,8 @@ namespace Kethane.Scenarios
 
             conclusion.SetDialog(new MultiOptionDialog("", "", "", null, dRect,
 													   new DialogGUIVerticalLayout(true),
-													   new DialogGUILabel("Nice work! That wraps up our scanning session. Now try building a satellite of your own, or we can move onto using drills to extract Kethane from the ground. Thanks for stopping by!"),
-													   new DialogGUIButton("Finish", delegate { CloseTutorialWindow(); }, true)));
+													   new DialogGUILabel(Texts.Get("Tutorial_Conclusion")),
+													   new DialogGUIButton(Texts.Get("Tutorial_Finish"), delegate { CloseTutorialWindow(); }, true)));
 
             Tutorial.AddPage(conclusion);
 
