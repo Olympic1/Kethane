@@ -115,6 +115,8 @@ For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 
 - The Kethane and KIntakeAir resources have the newer stock fields, such as display name, abbreviation, heat capacity and drain settings. Density and price are unchanged.
 - `KethaneExtractor` and `KethaneConverter` have a new field `SpecialistBonus`: the extra speed per engineer level, 0.05 by default. Set it to 0 to turn the bonus off.
+- All parts use `MODEL` nodes with `rescaleFactor = 1`, and their attach nodes are in metres. The parts keep the same size.
+- `KethaneDetectorAnimator` no longer needs `PartTransform`: it finds `BaseTransform` anywhere in the model.
 - The turbine uses `ModuleEnginesFX` instead of `ModuleEngines`; patches for it may need an update.
 - The drills use the emitter format of the new particle system. Several particle settings that were ignored or mixed up now work, including `lifetimeLoss`, `size` and `outside`.
 - The build uses SDK-style projects on .NET Framework 4.8.1 and only runs on Windows. The makefiles are gone; `Plugin/Install.cmd` builds and installs everything at once, and `Plugin/Directory.Build.props` has the details.

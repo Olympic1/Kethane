@@ -9,9 +9,6 @@ namespace Kethane.PartModules
         public string BaseTransform;
 
         [KSPField(isPersistant = false)]
-        public string PartTransform;
-
-        [KSPField(isPersistant = false)]
         public string HeadingTransform;
 
         [KSPField(isPersistant = false)]
@@ -27,14 +24,7 @@ namespace Kethane.PartModules
             if (body == null)
                 return;
 
-            var BaseT = this.part.transform.Find("model");
-
-            if (!String.IsNullOrEmpty(PartTransform))
-            {
-                BaseT = BaseT.Find(PartTransform);
-            }
-
-            BaseT = BaseT.Find(BaseTransform);
+            var BaseT = this.part.FindModelTransform(BaseTransform);
 
             Vector3 bodyCoords = BaseT.InverseTransformPoint(body.transform.position);
             Vector2 pos = cartesianToPolar(bodyCoords);
