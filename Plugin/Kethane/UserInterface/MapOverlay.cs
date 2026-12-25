@@ -87,6 +87,19 @@ namespace Kethane.UserInterface
         internal bool HasBody { get { return body != null && resource != null && resource.Resource == SelectedResource && KethaneData.Current != null; } }
         internal string BodyName { get { return body != null ? body.displayName.LocalizeRemoveGender() : Texts.Get("Map_None"); } }
 
+        // for the window: how much of the body in the map has been scanned, also
+        // when the overlay is hidden
+        internal static string GetScanProgress()
+        {
+            var body = MapView.MapCamera != null && MapView.MapCamera.target != null ? getTargetBody(MapView.MapCamera.target) : null;
+            var data = KethaneData.Current != null ? KethaneData.Current.GetBodyData(SelectedResource, body) : null;
+            if (data == null) { return Texts.Get("Map_NoData"); }
+
+            // 100% only when nothing is left to scan
+            var percent = Math.Floor(data.ScannedFraction * 1000) / 10;
+            return Texts.Format("Window_Scanned", body.displayName.LocalizeRemoveGender(), percent.ToString("F1"));
+        }
+
         internal static void SelectNextResource(int step)
         {
             var defs = KethaneController.ResourceDefinitions.Select(d => d.Resource).ToList();

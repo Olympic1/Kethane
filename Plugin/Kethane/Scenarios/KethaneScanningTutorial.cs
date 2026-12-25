@@ -40,7 +40,6 @@ namespace Kethane.Scenarios
         private const string lockName = "KethaneScanningTutorialLock";
 
         private float surfaceCoverage = 0;
-        private float nextCoverageUpdate = 0;
         private DialogGUILabel surfaceCoverageLabel;
 
         protected override void OnTutorialSetup()
@@ -201,13 +200,11 @@ namespace Kethane.Scenarios
 
             timewarp.OnUpdate = () =>
             {
-                // counting all the cells is slow, so not in every frame
-                if (Time.realtimeSinceStartup < nextCoverageUpdate || KethaneData.Current == null) { return; }
-                nextCoverageUpdate = Time.realtimeSinceStartup + 0.5f;
+                if (KethaneData.Current == null) { return; }
 
                 var data = KethaneData.Current.GetBodyData("Kethane", FlightGlobals.currentMainBody);
                 if (data == null) { return; }
-                surfaceCoverage = (float)Cell.AtLevel(KethaneData.GridLevel).Count(c => data.IsCellScanned(c)) / Cell.CountAtLevel(KethaneData.GridLevel);
+                surfaceCoverage = (float)data.ScannedFraction;
             };
 
             timewarp.SetAdvanceCondition( delegate

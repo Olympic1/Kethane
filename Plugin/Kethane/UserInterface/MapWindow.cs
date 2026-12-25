@@ -46,6 +46,7 @@ namespace Kethane.UserInterface
                     new DialogGUILabel(() => "<b>" + Texts.ResourceName(MapOverlay.SelectedResource) + "</b>"),
                     new DialogGUIFlexibleSpace(),
                     new DialogGUIButton(">", () => MapOverlay.SelectNextResource(1), hasMultipleResources, 30, 30, false, HighLogic.UISkin.button)),
+                new DialogGUILabel(MapOverlay.GetScanProgress, true),
                 new DialogGUIToggle(() => MapOverlay.ShowOverlay, Texts.Get("Window_ShowMap"), b => MapOverlay.ShowOverlay = b),
                 new DialogGUIToggle(() => MapOverlay.AutoShow, Texts.Get("Window_AutoShow"), b => MapOverlay.AutoShow = b),
                 new DialogGUIToggle(() => KethaneDetector.ScanningSound, Texts.Get("Window_ScanTone"), setScanningSound),

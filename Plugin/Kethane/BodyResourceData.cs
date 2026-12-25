@@ -7,6 +7,8 @@ namespace Kethane
     public class BodyResourceData
     {
         private readonly CellSet scans;
+        // counted once, and kept up to date by ScanCell
+        private uint scannedCells;
 
         public IBodyResources Resources { get; private set; }
 
@@ -14,6 +16,16 @@ namespace Kethane
         {
             Resources = resources;
             this.scans = scans;
+            foreach (var cell in Cell.AtLevel(KethaneData.GridLevel))
+            {
+                if (scans[cell]) { scannedCells++; }
+            }
+        }
+
+        // the scanned part of the body, from 0 to 1
+        public double ScannedFraction
+        {
+            get { return (double)scannedCells / Cell.CountAtLevel(KethaneData.GridLevel); }
         }
 
         public bool IsCellScanned(Cell cell)
@@ -23,7 +35,9 @@ namespace Kethane
 
         public void ScanCell(Cell cell)
         {
+            if (scans[cell]) { return; }
             scans[cell] = true;
+            scannedCells++;
         }
 
         public static BodyResourceData Load(IResourceGenerator generator, CelestialBody body, ConfigNode bodyNode)
