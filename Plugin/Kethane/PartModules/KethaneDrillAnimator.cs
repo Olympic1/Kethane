@@ -15,6 +15,9 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = true)]
         public string State;
 
+        // a deployed drill that does not turn
+        public bool IsPaused { get; set; }
+
         private AnimationState[] deployStates;
         private AnimationState[] drillStates;
 
@@ -98,6 +101,15 @@ namespace Kethane.PartModules
             else if (CurrentState == ExtractorState.Retracting && deployStates.All(s => s.normalizedTime <= 0))
             {
                 CurrentState = ExtractorState.Retracted;
+            }
+
+            // stop where it is, instead of jumping back to the start
+            if (CurrentState == ExtractorState.Deployed)
+            {
+                foreach (var drillState in drillStates)
+                {
+                    drillState.speed = IsPaused ? 0 : 1;
+                }
             }
 
             foreach (var deployState in deployStates)

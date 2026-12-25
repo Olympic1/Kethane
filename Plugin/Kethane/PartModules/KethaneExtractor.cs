@@ -38,6 +38,8 @@ namespace Kethane.PartModules
         private const string groupTitle = "#autoLOC_Kethane_Drill_Group";
 
         private IExtractorAnimator animator;
+        // only this one can stop turning while it is deployed
+        private KethaneDrillAnimator drillAnimator;
 
         private List<Resource> resources;
 
@@ -53,6 +55,10 @@ namespace Kethane.PartModules
 
         [KSPField(isPersistant = false, guiActive = false, guiName = "#autoLOC_Kethane_Drill_ExtractionRate", guiFormat = "F2", guiUnits = "/s", groupName = groupName, groupDisplayName = groupTitle)]
         public float ExtractionRate;
+
+        // deployed, but switched off by the player
+        [KSPField(isPersistant = true)]
+        public bool IsStopped;
 
         [KSPField(isPersistant = false)]
         public string HeadTransform;
@@ -80,6 +86,8 @@ namespace Kethane.PartModules
         {
             this.part.force_activate();
             animator = part.Modules.OfType<IExtractorAnimator>().FirstOrDefault();
+
+            drillAnimator = animator as KethaneDrillAnimator;
 
             if (animator == null)
             {
@@ -113,6 +121,8 @@ namespace Kethane.PartModules
         [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Drill_Deploy", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void DeployDrill()
         {
+            // a newly deployed drill starts right away
+            if (animator.CurrentState == ExtractorState.Retracted) { IsStopped = false; }
             animator.Deploy();
         }
 
@@ -120,6 +130,41 @@ namespace Kethane.PartModules
         public void RetractDrill()
         {
             animator.Retract();
+        }
+
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Drill_Start", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        public void StartDrill()
+        {
+            if (canStop()) { IsStopped = false; }
+        }
+
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Drill_Stop", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
+        public void StopDrill()
+        {
+            if (canStop()) { IsStopped = true; }
+        }
+
+        private bool canStop()
+        {
+            return drillAnimator != null && drillAnimator.CurrentState == ExtractorState.Deployed;
+        }
+
+        [KSPAction("#autoLOC_Kethane_Drill_Start")]
+        public void StartDrillAction(KSPActionParam param)
+        {
+            StartDrill();
+        }
+
+        [KSPAction("#autoLOC_Kethane_Drill_Stop")]
+        public void StopDrillAction(KSPActionParam param)
+        {
+            StopDrill();
+        }
+
+        [KSPAction("#autoLOC_Kethane_Drill_StartStop")]
+        public void StartStopDrillAction(KSPActionParam param)
+        {
+            if (IsStopped) { StartDrill(); } else { StopDrill(); }
         }
 
         [KSPAction("#autoLOC_Kethane_Drill_Deploy")]
@@ -180,12 +225,22 @@ namespace Kethane.PartModules
                 Fields["ExtractionRate"].guiActive = deployed;
                 MonoUtilities.RefreshPartContextWindow(part);
             }
-            Status = deployed && drillStatus != null ? drillStatus : Texts.Get("Drill_" + state);
+            var canStart = canStop() && IsStopped;
+            var canStopNow = canStop() && !IsStopped;
+            if (Events["StartDrill"].active != canStart || Events["StopDrill"].active != canStopNow)
+            {
+                Events["StartDrill"].active = canStart;
+                Events["StopDrill"].active = canStopNow;
+                MonoUtilities.RefreshPartContextWindow(part);
+            }
+            if (drillAnimator != null) { drillAnimator.IsPaused = IsStopped; }
+
+            Status = canStart ? Texts.Get("Drill_Stopped") : deployed && drillStatus != null ? drillStatus : Texts.Get("Drill_" + state);
 
             if (!HighLogic.LoadedSceneIsFlight) { return; }
 
             RaycastHit hitInfo = default(RaycastHit);
-            var hit = !retracted && raycastGround(out hitInfo);
+            var hit = !retracted && !canStart && raycastGround(out hitInfo);
             var gas = hit && deployed && isOverDeposit();
 
             foreach (var emitter in emitters)
@@ -204,7 +259,7 @@ namespace Kethane.PartModules
         {
             ExtractionRate = 0;
             drillStatus = null;
-            if (animator == null || animator.CurrentState != ExtractorState.Deployed) { return; }
+            if (animator == null || animator.CurrentState != ExtractorState.Deployed || IsStopped) { return; }
 
             RaycastHit hitInfo;
             if (!raycastGround(out hitInfo))
@@ -246,7 +301,7 @@ namespace Kethane.PartModules
         internal void AddWork(AwayWork work)
         {
             RaycastHit hitInfo;
-            if (animator == null || animator.CurrentState != ExtractorState.Deployed || !raycastGround(out hitInfo)) { return; }
+            if (animator == null || animator.CurrentState != ExtractorState.Deployed || IsStopped || !raycastGround(out hitInfo)) { return; }
 
             var bonus = part.GetSpecialistFactor("DrillSkill", SpecialistBonus);
             var cell = getCellUnder();
