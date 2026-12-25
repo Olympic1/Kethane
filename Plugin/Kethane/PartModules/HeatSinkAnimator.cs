@@ -126,6 +126,17 @@ namespace Kethane.PartModules
             requested = dissipated = 0;
         }
 
+        // The heat per second that the opened heat sink gets rid of at its
+        // highest temperature, without any wind.
+        public double GetMaxCooling()
+        {
+            var position = this.part.transform.position;
+            var body = this.vessel.mainBody;
+            var outsideTemp = FlightGlobals.getExternalTemperature(FlightGlobals.getAltitudeAtPos(position, body), body);
+            var rate = InternalDissipation + HeatSinkDissipation + FlightGlobals.getStaticPressure(position) * PressureDissipation;
+            return Math.Max(0, rate * (MaxTemperature - outsideTemp));
+        }
+
         public float AddHeat(float heat)
         {
             requested += heat;

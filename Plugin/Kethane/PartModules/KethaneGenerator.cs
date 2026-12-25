@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using Kethane.VesselModules;
 
 namespace Kethane.PartModules
 {
@@ -150,6 +151,23 @@ namespace Kethane.PartModules
             Output = output.Average;
             Status = !Enabled ? Texts.Get("Off") : !wanted ? Texts.Get("Generator_Idle") : kethaneDrawn > 0 ? Texts.Get("Generator_Running") : Texts.Format("Generator_NoFuel", Texts.ResourceName("Kethane"));
             part.RequestResource("ElectricCharge", -Output * PowerRate * TimeWarp.fixedDeltaTime);
+        }
+
+        // For the time the vessel was away: about the same work as in
+        // OnFixedUpdate, as far as there is use for the charge.
+        internal void AddWork(AwayWork work)
+        {
+            if (!Enabled) { return; }
+
+            var pressure = FlightGlobals.getStaticPressure(part.transform.position);
+            var rate = KethaneRate / (1 + pressure * pressure / (pressure * pressure + 1));
+            var process = work.AddProcess();
+            if (!PartExtensions.IsFree("Kethane"))
+            {
+                process.Add(work.GetStore(part, "Kethane"), -rate);
+            }
+            process.Add(work.GetStore(part, "ElectricCharge"), PowerRate);
+            process.Add(work.GetStore(part, "XenonGas"), rate * xenonRatio(), true);
         }
 
         public override string GetInfo()

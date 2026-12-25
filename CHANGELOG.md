@@ -15,6 +15,7 @@ For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 
 ### Added
 
+- **Work continues while you are away:** drills, converters and the generator make up for the time that their vessel was out of range, as the stock equipment does. This counts with what is left in the deposit, the room in the tanks, the batteries, solar panels (day and night) and generators, and the cooling of the KE-C190. A message shows what was made. It starts counting from your first visit with this version.
 - **Engineer bonus:** an engineer on board makes drills and converters work 5% (no stars) to 30% (five stars) faster. A converter does not use more electric charge for it. Unlike the stock equipment, there is no penalty without an engineer.
 - **Status in the right-click menu:**
   - Drills show why they do not work ("No Ground Contact", "No Deposit", "Insufficient Power", "Tanks Full") and their current extraction rate.

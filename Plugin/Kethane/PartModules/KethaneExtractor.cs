@@ -1,5 +1,6 @@
 ﻿using GeodesicGrid;
 using Kethane.UserInterface;
+using Kethane.VesselModules;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -239,6 +240,30 @@ namespace Kethane.PartModules
                 : energyRatio <= 0 ? Texts.Get("NoPower")
                 : extracted <= 0 ? Texts.Get("Drill_TanksFull")
                 : Texts.Get("Drill_Drilling");
+        }
+
+        // For the time the vessel was away: the same work as in OnFixedUpdate.
+        internal void AddWork(AwayWork work)
+        {
+            RaycastHit hitInfo;
+            if (animator == null || animator.CurrentState != ExtractorState.Deployed || !raycastGround(out hitInfo)) { return; }
+
+            var bonus = part.GetSpecialistFactor("DrillSkill", SpecialistBonus);
+            var cell = getCellUnder();
+            foreach (var resource in resources)
+            {
+                var bodyResources = getBodyResources(resource.Name);
+                var deposit = bodyResources != null ? bodyResources.GetQuantity(cell) : null;
+                if (deposit == null || deposit.Value <= 0) { continue; }
+
+                var process = work.AddProcess();
+                process.Add(work.GetDeposit(bodyResources, cell, deposit.Value), -resource.Rate * bonus);
+                process.Add(work.GetStore(part, resource.Name), resource.Rate * bonus);
+                if (!CheatOptions.InfiniteElectricity)
+                {
+                    process.Add(work.GetStore(part, "ElectricCharge"), -PowerConsumption / resources.Count);
+                }
+            }
         }
 
         private bool isOverDeposit()

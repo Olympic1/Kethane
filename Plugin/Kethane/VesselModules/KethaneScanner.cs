@@ -27,7 +27,7 @@ public class KethaneVesselScanner : VesselModule
 	double solarEC;
 	// average light on a panel that does not turn to the sun (as for a stock
 	// spherical panel)
-	const double FixedPanel = 0.25;
+	internal const double FixedPanel = 0.25;
 	int planetLayerMask;
 
 	// In time warp the track between two physics steps is filled in. More looks
@@ -74,7 +74,7 @@ public class KethaneVesselScanner : VesselModule
 	// Really don't want to deal with anything that consumes resources to
 	// create EC or that produces anything other than EC (better to pretend
 	// those modules simply shut down than to break how they work)
-	static bool ProducesOnlyEC (ModuleResourceHandler resHandler)
+	internal static bool ProducesOnlyEC (ModuleResourceHandler resHandler)
 	{
 		return resHandler.inputResources.Count == 0
 			&& resHandler.outputResources.Count == 1
@@ -143,7 +143,7 @@ public class KethaneVesselScanner : VesselModule
 	}
 
 	// Strength of the sunlight, compared with the home world
-	double SunStrength (CelestialBody sun)
+	internal static double SunStrength (Vessel vessel, CelestialBody sun)
 	{
 		// the home world, or the planet it is a moon of
 		var home = Planetarium.fetch.Home;
@@ -385,7 +385,7 @@ public class KethaneVesselScanner : VesselModule
 		RaycastHit hit;
 		if (!Physics.Raycast (ray, out hit, distance, planetLayerMask)
 			|| hit.transform == tgtScaled) {
-			PushEC (solarEC * SunStrength (target) * TimeWarp.fixedDeltaTime);
+			PushEC (solarEC * SunStrength (vessel, target) * TimeWarp.fixedDeltaTime);
 		}
 	}
 
@@ -428,7 +428,7 @@ public class KethaneVesselScanner : VesselModule
 	}
 
 	// radians per second, to the east
-	static double TurnRate (CelestialBody body)
+	internal static double TurnRate (CelestialBody body)
 	{
 		return body.rotates && body.rotationPeriod != 0 ? 2 * Math.PI / body.rotationPeriod : 0;
 	}
@@ -516,6 +516,439 @@ public class KethaneVesselScanner : VesselModule
 				RunSolarPanels ();
 			}
 		}
+	}
+}
+
+// Drills, converters and generators only run while their vessel is loaded. This
+// makes up for the time that it was not, once the player is back.
+public class KethaneAwayWorker : VesselModule
+{
+	// when the equipment last ran by itself
+	[KSPField (isPersistant = true)]
+	public double LastWorked;
+
+	// the seconds that still have to be made up for
+	[KSPField (isPersistant = true)]
+	public double Away;
+
+	// after unpacking, for the vessel to come to rest and the ground to be there
+	const float SettleTime = 1;
+	float settled;
+
+	public override Activation GetActivation ()
+	{
+		return Activation.FlightScene | Activation.LoadedVessels;
+	}
+
+	void FixedUpdate ()
+	{
+		if (!vessel.loaded || KethaneData.Current == null) {
+			return;
+		}
+		double now = Planetarium.GetUniversalTime ();
+		double gap = now - LastWorked;
+		// 0: a new vessel, or one from before this was there
+		if (LastWorked > 0 && gap > 1 + 2 * TimeWarp.fixedDeltaTime) {
+			Away += gap;
+		}
+		LastWorked = now;
+
+		settled = vessel.packed ? 0 : settled + Time.fixedDeltaTime;
+		if (Away > 0 && settled >= SettleTime) {
+			double seconds = Away;
+			Away = 0;
+			CatchUp (seconds);
+		}
+	}
+
+	void CatchUp (double seconds)
+	{
+		var work = new AwayWork ();
+		foreach (var part in vessel.parts) {
+			foreach (var module in part.Modules) {
+				(module as KethaneExtractor)?.AddWork (work);
+				(module as KethaneConverter)?.AddWork (work);
+				(module as KethaneGenerator)?.AddWork (work);
+			}
+		}
+		if (work.IsEmpty) {
+			return;
+		}
+		AddPowerSupply (work);
+		SetDaylight (work, seconds);
+		work.Run (seconds);
+		var changes = work.Apply ();
+
+		Debug.Log ($"[Kethane] {vessel.vesselName} worked for {seconds:F0}s while away: {string.Join (", ", changes.Select (c => $"{c.Key} {c.Value:F1}").ToArray ())}");
+		var lines = changes.Where (c => c.Key != "ElectricCharge" && Math.Abs (c.Value) >= 0.5)
+			.Select (c => Texts.Format ("Away_Change", Texts.ResourceName (c.Key), c.Value.ToString ("+#,##0;-#,##0"))).ToArray ();
+		if (lines.Length > 0) {
+			var time = KSPUtil.PrintDateDeltaCompact (seconds, true, seconds < 3600);
+			ScreenMessages.PostScreenMessage (Texts.Format ("Away_Worked", vessel.GetDisplayName (), time) + "\n" + string.Join ("\n", lines), 10, ScreenMessageStyle.UPPER_CENTER);
+		}
+	}
+
+	// Only what makes nothing but electric charge, as for scanning vessels
+	void AddPowerSupply (AwayWork work)
+	{
+		double steady = 0;
+		foreach (var generator in vessel.FindPartModulesImplementing<ModuleGenerator> ()) {
+			if (generator.moduleIsEnabled && (generator.isAlwaysActive || generator.generatorIsActive)
+				&& KethaneVesselScanner.ProducesOnlyEC (generator.resHandler)) {
+				steady += generator.resHandler.outputResources[0].rate;
+			}
+		}
+		double solar = 0;
+		foreach (var panel in vessel.FindPartModulesImplementing<ModuleDeployableSolarPanel> ()) {
+			if (panel.resourceName == "ElectricCharge" && panel.deployState == ModuleDeployablePart.DeployState.EXTENDED) {
+				solar += panel.chargeRate * (panel.isTracking ? 1 : KethaneVesselScanner.FixedPanel);
+			}
+		}
+		var battery = work.GetStore (vessel.rootPart, "ElectricCharge");
+		if (steady > 0) {
+			work.AddProcess ().Add (battery, steady, true);
+		}
+		if (solar > 0) {
+			work.AddProcess (true).Add (battery, solar * KethaneVesselScanner.SunStrength (vessel, Planetarium.fetch.Sun), true);
+		}
+	}
+
+	// Day and night on the ground, or the shadow of the body in orbit
+	void SetDaylight (AwayWork work, double seconds)
+	{
+		var sun = Planetarium.fetch.Sun;
+		var body = vessel.mainBody;
+		if (body == sun) {
+			return;
+		}
+		if (!vessel.LandedOrSplashed) {
+			var orbit = vessel.orbit;
+			if (orbit != null && orbit.eccentricity < 1) {
+				double shadow = Math.Asin (Math.Min (1, body.Radius / orbit.semiMajorAxis));
+				work.SetDaylight (0, Math.PI - shadow, 2 * Math.PI / orbit.period, seconds);
+			}
+			return;
+		}
+
+		// the planet, for a moon
+		var planet = body;
+		while (planet.referenceBody != null && planet.referenceBody != planet && planet.referenceBody != sun) {
+			planet = planet.referenceBody;
+		}
+		const double rad = Math.PI / 180;
+		double turn = KethaneVesselScanner.TurnRate (body);
+		if (planet.orbit != null && planet.orbit.eccentricity < 1) {
+			turn -= 2 * Math.PI / planet.orbit.period;
+		}
+		// from noon to sunset, as an angle
+		double cos = -Math.Tan (vessel.latitude * rad) * Math.Tan (body.GetLatitude (sun.position) * rad);
+		double noon = (vessel.longitude - body.GetLongitude (sun.position)) * rad;
+		work.SetDaylight (noon, Math.Acos (Math.Max (-1, Math.Min (1, cos))), turn, seconds);
+	}
+}
+
+// The work of a vessel over a long time, without going through every second: it
+// looks at what limits each process, and jumps to the next moment that something
+// runs out, fills up, or the sun rises or sets.
+internal class AwayWork
+{
+	internal class Store
+	{
+		public string Name;
+		public double Start;
+		public double Amount;
+		public double Max;
+		// how fast its users and makers may run, from 0 to 1, when it is empty or full
+		public double EmptyLimit;
+		public double FullLimit = 1;
+		public double Net;
+		// puts the change in the game, and returns what really changed
+		public Func<double, double> Apply;
+
+		double Margin { get { return 1e-9 * Math.Max (1, Start); } }
+		public bool IsEmpty { get { return Amount <= Margin; } }
+		public bool IsFull { get { return Amount >= Max - Margin; } }
+	}
+
+	internal struct Flow
+	{
+		public Store Store;
+		// per second, negative for what is used
+		public double Rate;
+		// does not hold up the process: more than fits is lost
+		public bool Optional;
+	}
+
+	internal class Process
+	{
+		public readonly List<Flow> Flows = new List<Flow> ();
+		public bool NeedsSun;
+		public double Speed;
+
+		public void Add (Store store, double rate, bool optional = false)
+		{
+			if (rate != 0) {
+				Flows.Add (new Flow { Store = store, Rate = rate, Optional = optional });
+			}
+		}
+
+		// the speed that all stores allow, leaving out one side of one of them
+		public double GetSpeed (bool sun, Store except, bool exceptFull)
+		{
+			double speed = NeedsSun && !sun ? 0 : 1;
+			for (int i = 0; i < Flows.Count; i++) {
+				var flow = Flows[i];
+				bool full = flow.Rate > 0;
+				if (flow.Optional || flow.Store == except && full == exceptFull) {
+					continue;
+				}
+				speed = Math.Min (speed, full ? flow.Store.FullLimit : flow.Store.EmptyLimit);
+			}
+			return speed;
+		}
+	}
+
+	// Enough for years of days and nights. If it is not, the rest of the time is
+	// left out: better too little than too much.
+	const int MaxJumps = 100000;
+	const double MaxDays = 2500;
+	const double MinJump = 0.02;
+
+	readonly List<Store> stores = new List<Store> ();
+	readonly List<Process> processes = new List<Process> ();
+
+	bool sun = true;
+	double lightTime = double.PositiveInfinity;
+	double darkTime;
+	double untilChange = double.PositiveInfinity;
+
+	public bool IsEmpty { get { return processes.Count == 0; } }
+
+	public Process AddProcess (bool needsSun = false)
+	{
+		var process = new Process { NeedsSun = needsSun };
+		processes.Add (process);
+		return process;
+	}
+
+	public Store AddStore (string name, double amount, double max, Func<double, double> apply)
+	{
+		var store = new Store { Name = name, Start = amount, Amount = amount, Max = max, Apply = apply };
+		stores.Add (store);
+		return store;
+	}
+
+	// All the tanks that the first part to ask for it can reach
+	public Store GetStore (Part part, string resource)
+	{
+		var store = stores.Find (s => s.Name == resource);
+		if (store == null) {
+			double amount, space, max;
+			part.GetConnectedResourceTotals (resource, out amount, out max, true);
+			// not when pulling, the amount is the free space
+			part.GetConnectedResourceTotals (resource, out space, out max, false);
+			store = AddStore (resource, amount, amount + space, change => -part.RequestResource (resource, -change));
+		}
+		return store;
+	}
+
+	// Drills over the same deposit can be over different cells. The contents are
+	// then exactly the same.
+	public Store GetDeposit (IBodyResources resources, Cell cell, double quantity)
+	{
+		return stores.Find (s => s.Name == null && s.Start == quantity && s.Max == double.PositiveInfinity)
+			?? AddStore (null, quantity, double.PositiveInfinity, change => -resources.Extract (cell, -change));
+	}
+
+	readonly Dictionary<HeatSinkAnimator, Store> cooling = new Dictionary<HeatSinkAnimator, Store> ();
+
+	// Shared by the converters in a part. Cooling cannot be saved for later.
+	public Store GetCooling (HeatSinkAnimator heatsink)
+	{
+		Store store;
+		if (!cooling.TryGetValue (heatsink, out store)) {
+			store = AddStore (null, 0, 0, null);
+			AddProcess ().Add (store, heatsink.GetMaxCooling (), true);
+			cooling[heatsink] = store;
+		}
+		return store;
+	}
+
+	// Angles in radians: how far it is past noon at the end, and the time from
+	// noon to sunset. The sun moves with the given speed (per second).
+	public void SetDaylight (double pastNoon, double halfDay, double speed, double seconds)
+	{
+		const double circle = 2 * Math.PI;
+		if (speed < 0) {
+			pastNoon = -pastNoon;
+			speed = -speed;
+		}
+		// for a very long time: fewer but longer days
+		speed = Math.Min (speed, circle * MaxDays / seconds);
+		double start = pastNoon - speed * seconds;
+		// from sunrise
+		double angle = (start + halfDay) % circle;
+		if (angle < 0) {
+			angle += circle;
+		}
+		sun = angle < 2 * halfDay;
+		if (halfDay <= 0 || halfDay >= Math.PI || speed * seconds < 1e-9) {
+			return;
+		}
+		lightTime = 2 * halfDay / speed;
+		darkTime = circle / speed - lightTime;
+		untilChange = ((sun ? 2 * halfDay : circle) - angle) / speed;
+	}
+
+	public void Run (double seconds)
+	{
+		for (int i = 0; i < MaxJumps && seconds > 0; i++) {
+			FindSpeeds ();
+			double jump = Math.Min (seconds, untilChange);
+			foreach (var store in stores) {
+				if (store.Net < 0 && !store.IsEmpty) {
+					jump = Math.Min (jump, Math.Max (MinJump, store.Amount / -store.Net));
+				} else if (store.Net > 0 && !store.IsFull) {
+					jump = Math.Min (jump, Math.Max (MinJump, (store.Max - store.Amount) / store.Net));
+				}
+			}
+			foreach (var store in stores) {
+				store.Amount = Math.Max (0, Math.Min (store.Max, store.Amount + store.Net * jump));
+			}
+			seconds -= jump;
+			untilChange -= jump;
+			if (untilChange <= 0) {
+				sun = !sun;
+				untilChange = sun ? lightTime : darkTime;
+			}
+		}
+	}
+
+	void FindSpeeds ()
+	{
+		foreach (var store in stores) {
+			// Those of the last time are a good start. An empty store starts
+			// at 0: a drill and a generator that need each other do not start
+			// with nothing.
+			if (!store.IsEmpty) {
+				store.EmptyLimit = 1;
+			}
+			if (!store.IsFull) {
+				store.FullLimit = 1;
+			}
+		}
+		// Each limit depends on the others, so go around until they agree. Smaller
+		// steps keep them from chasing each other. If that takes too long, only
+		// go down: slower than needed, but never more than there is.
+		for (int i = 0; i < 400; i++) {
+			double step = i < 100 ? 0.5 : 0.2;
+			bool onlyDown = i >= 200;
+			double change = 0;
+			foreach (var store in stores) {
+				if (store.IsEmpty) {
+					store.EmptyLimit = Approach (store.EmptyLimit, FindLimit (store, false), step, onlyDown, ref change);
+				}
+				if (store.IsFull) {
+					store.FullLimit = Approach (store.FullLimit, FindLimit (store, true), step, onlyDown, ref change);
+				}
+			}
+			if (change < 1e-9) {
+				break;
+			}
+		}
+
+		foreach (var store in stores) {
+			store.Net = 0;
+		}
+		foreach (var process in processes) {
+			process.Speed = process.GetSpeed (sun, null, false);
+			foreach (var flow in process.Flows) {
+				flow.Store.Net += flow.Rate * process.Speed;
+			}
+		}
+		// in balance: don't let rounding errors look like a change
+		foreach (var process in processes) {
+			foreach (var flow in process.Flows) {
+				if (Math.Abs (flow.Store.Net) < 1e-7 * Math.Abs (flow.Rate)) {
+					flow.Store.Net = 0;
+				}
+			}
+		}
+	}
+
+	static double Approach (double limit, double target, double step, bool onlyDown, ref double change)
+	{
+		if (onlyDown) {
+			target = Math.Min (limit, target);
+			step = 1;
+		}
+		change = Math.Max (change, Math.Abs (target - limit));
+		return limit + (target - limit) * step;
+	}
+
+	// The speed at which the users of an empty store use no more than comes in,
+	// or the makers of a full one make no more than goes out. Those that are
+	// already slower for another reason leave more for the others.
+	double FindLimit (Store store, bool full)
+	{
+		double available = 0;
+		foreach (var process in processes) {
+			foreach (var flow in process.Flows) {
+				if (flow.Store != store) {
+					continue;
+				}
+				if (flow.Rate > 0 != full) {
+					available += Math.Abs (flow.Rate) * process.GetSpeed (sun, null, false);
+				} else if (flow.Optional) {
+					available -= Math.Abs (flow.Rate) * process.GetSpeed (sun, null, false);
+				}
+			}
+		}
+		available = Math.Max (0, available);
+
+		double limit = 0;
+		while (true) {
+			double slower = 0;
+			double rates = 0;
+			foreach (var process in processes) {
+				foreach (var flow in process.Flows) {
+					if (flow.Store != store || flow.Optional || flow.Rate > 0 != full) {
+						continue;
+					}
+					double speed = process.GetSpeed (sun, store, full);
+					if (speed <= limit) {
+						slower += Math.Abs (flow.Rate) * speed;
+					} else {
+						rates += Math.Abs (flow.Rate);
+					}
+				}
+			}
+			if (rates <= 0) {
+				return 1;
+			}
+			double next = Math.Max (0, (available - slower) / rates);
+			if (next <= limit * (1 + 1e-12)) {
+				return Math.Min (1, next);
+			}
+			limit = next;
+		}
+	}
+
+	// Returns the changes by resource
+	public Dictionary<string, double> Apply ()
+	{
+		var changes = new Dictionary<string, double> ();
+		foreach (var store in stores) {
+			double change = store.Amount - store.Start;
+			if (store.Apply == null || change == 0) {
+				continue;
+			}
+			change = store.Apply (change);
+			if (store.Name != null) {
+				changes[store.Name] = change;
+			}
+		}
+		return changes;
 	}
 }
 }

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Kethane.VesselModules;
 
 namespace Kethane.PartModules
 {
@@ -269,6 +270,28 @@ namespace Kethane.PartModules
             if (ratio > 0.001) { setStatus(overheated ? "Converter_Cooling" : "Converter_Running", ratio.ToString("P0")); }
             else if (overheated) { setStatus("Converter_Overheated"); }
             else { setStatus(limit, Texts.ResourceName(limitResource)); }
+        }
+
+        // For the time the vessel was away: the same work as in OnFixedUpdate.
+        internal void AddWork(AwayWork work)
+        {
+            if (!IsEnabled && !AlwaysActive) { return; }
+
+            var bonus = part.GetSpecialistFactor("ConverterSkill", SpecialistBonus);
+            var process = work.AddProcess();
+            foreach (var rate in inputRates)
+            {
+                if (PartExtensions.IsFree(rate.Resource)) { continue; }
+                process.Add(work.GetStore(part, rate.Resource), -rate.Rate * (rate.Resource == "ElectricCharge" ? 1 : bonus), rate.Optional);
+            }
+            foreach (var rate in outputRates)
+            {
+                process.Add(work.GetStore(part, rate.Resource), rate.Rate * bonus, rate.Optional);
+            }
+            if (heatsink != null && HeatProduction > 0)
+            {
+                process.Add(work.GetCooling(heatsink), -HeatProduction);
+            }
         }
 
         // This runs every physics step: only build the text when it changes.
