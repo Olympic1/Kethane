@@ -212,7 +212,7 @@ namespace Kethane.Scenarios
 
             timewarp.SetAdvanceCondition( delegate
             {
-                return surfaceCoverage >= 0.02f;
+                return surfaceCoverage >= 0.1f;
             });
 
             Tutorial.AddPage(timewarp);

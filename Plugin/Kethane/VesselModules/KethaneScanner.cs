@@ -1,4 +1,5 @@
-﻿using Kethane.UserInterface;
+﻿using GeodesicGrid;
+using Kethane.UserInterface;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,6 +29,11 @@ public class KethaneVesselScanner : VesselModule
 	// spherical panel)
 	const double FixedPanel = 0.25;
 	int planetLayerMask;
+
+	// In time warp the track between two physics steps is filled in. More looks
+	// than this per step are only needed at warp speeds of 100,000x and up.
+	const int MaxLooks = 200;
+	readonly List<Cell> cells = new List<Cell> ();
 
 	const string ElectricCharge = "ElectricCharge";
 
@@ -61,6 +67,7 @@ public class KethaneVesselScanner : VesselModule
 				}
 			}
 			FindSolarPanels ();
+			FindFieldsOfView ();
 		}
 	}
 
@@ -109,6 +116,29 @@ public class KethaneVesselScanner : VesselModule
 				}
 				solarEC += panel.chargeRate * (panel.isTracking ? 1 : FixedPanel);
 			}
+		}
+	}
+
+	// The field of view is a property of the part and not saved with the vessel,
+	// so that vessels from older versions have it too.
+	void FindFieldsOfView ()
+	{
+		if (protoDetectors == null) {
+			return;
+		}
+		var views = new List<float> ();
+		foreach (var p in vessel.protoVessel.protoPartSnapshots) {
+			var prefab = p.partInfo != null ? p.partInfo.partPrefab : null;
+			if (prefab == null) {
+				continue;
+			}
+			foreach (var detector in prefab.Modules.OfType<KethaneDetector> ()) {
+				views.Add (detector.FieldOfView);
+			}
+		}
+		// the detectors are saved in the order of the parts
+		for (int i = 0; i < protoDetectors.Count && views.Count == protoDetectors.Count; i++) {
+			protoDetectors[i].FieldOfView = views[i];
 		}
 	}
 
@@ -359,6 +389,85 @@ public class KethaneVesselScanner : VesselModule
 		}
 	}
 
+	// Scans the track of the last seconds, or only what is below the vessel now
+	// if it is not on rails (steps are short then).
+	void Scan (KethaneProtoDetector detector, double altitude, double seconds, ref bool found, ref bool foundDeposit)
+	{
+		var body = vessel.mainBody;
+		double halfAngle = ScanArea.GetHalfAngle (body.Radius, altitude, detector.FieldOfView);
+		if (!vessel.packed || vessel.LandedOrSplashed || vessel.orbit == null || vessel.orbit.referenceBody != body) {
+			var direction = body.transform.InverseTransformPoint (vessel.transform.position);
+			ScanCells (detector, direction, halfAngle, ref found, ref foundDeposit);
+			return;
+		}
+
+		double now = Planetarium.GetUniversalTime ();
+		// about how far the vessel moved over the ground, in radians
+		double distance = Math.Max (body.Radius, vessel.orbit.getRelativePositionAtUT (now).magnitude);
+		double travelled = seconds * (vessel.orbit.getOrbitalVelocityAtUT (now).magnitude / distance + Math.Abs (TurnRate (body)));
+		// overlap the looks, so that the edges of the track are straight
+		double spacing = Math.Max (halfAngle * 0.5, Math.PI / 180);
+		int looks = (int) Math.Min (MaxLooks, Math.Ceiling (travelled / spacing));
+		looks = Math.Max (1, looks);
+		for (int i = 0; i < looks; i++) {
+			double ago = seconds * i / looks;
+			var position = vessel.orbit.getRelativePositionAtUT (now - ago);
+			double height = position.magnitude - body.Radius;
+			// the first look is now, which has been checked already
+			if (i > 0 && (height <= 0 || height >= detector.DetectingHeight)) {
+				continue;
+			}
+			// orbits have y and z swapped
+			Vector3 direction = body.transform.InverseTransformDirection (position.xzy);
+			direction = TurnBack (direction, ago * TurnRate (body));
+			if (i > 0) {
+				halfAngle = ScanArea.GetHalfAngle (body.Radius, height, detector.FieldOfView);
+			}
+			ScanCells (detector, direction, halfAngle, ref found, ref foundDeposit);
+		}
+	}
+
+	// radians per second, to the east
+	static double TurnRate (CelestialBody body)
+	{
+		return body.rotates && body.rotationPeriod != 0 ? 2 * Math.PI / body.rotationPeriod : 0;
+	}
+
+	// The body was turned less far to the east before, so the same place in the
+	// sky was above a place further east.
+	static Vector3 TurnBack (Vector3 direction, double angle)
+	{
+		float sin = (float) Math.Sin (angle);
+		float cos = (float) Math.Cos (angle);
+		return new Vector3 (direction.x * cos - direction.z * sin, direction.y, direction.x * sin + direction.z * cos);
+	}
+
+	void ScanCells (KethaneProtoDetector detector, Vector3 direction, double halfAngle, ref bool found, ref bool foundDeposit)
+	{
+		var body = vessel.mainBody;
+		ScanArea.Find (direction, halfAngle, cells);
+		for (int j = detector.resources.Count; j-- > 0; ) {
+			var data = KethaneData.Current.GetBodyData (detector.resources[j], body);
+			if (data == null) {
+				continue;
+			}
+			for (int i = 0; i < cells.Count; i++) {
+				var cell = cells[i];
+				if (data.IsCellScanned (cell)) {
+					continue;
+				}
+				data.ScanCell (cell);
+				found = true;
+				if (data.Resources.GetQuantity (cell) != null) {
+					foundDeposit = true;
+				}
+				if (MapOverlay.Instance != null) {
+					MapOverlay.Instance.RefreshCellColor (cell, body);
+				}
+			}
+		}
+	}
+
 	void FixedUpdate ()
 	{
 		if (protoDetectors == null) {
@@ -372,8 +481,6 @@ public class KethaneVesselScanner : VesselModule
 		}
 
 		double Altitude = vessel.getTrueAltitude ();
-		var body = vessel.mainBody;
-		var position = vessel.transform.position;
 		var detected = false;
 		var ping = false;
 		isScanning = false;
@@ -391,22 +498,8 @@ public class KethaneVesselScanner : VesselModule
 				detector.TimerEcho += TimeWarp.fixedDeltaTime * detector.powerRatio;
 				var TimerThreshold = detector.DetectingPeriod * (1 + Altitude * 2e-6);
 				if (detector.TimerEcho >= TimerThreshold && KethaneData.Current != null) {
-					var cell = MapOverlay.GetCellUnder(body, position);
-					for (int j = detector.resources.Count; j-- > 0; ) {
-						var resource = detector.resources[j];
-						var data = KethaneData.Current.GetBodyData(resource, body);
-						if (data == null || data.IsCellScanned(cell)) {
-							continue;
-						}
-						ping = true;
-						data.ScanCell(cell);
-						if (data.Resources.GetQuantity(cell) != null) {
-							detected = true;
-						}
-					}
-					if (MapOverlay.Instance != null) {
-						MapOverlay.Instance.RefreshCellColor(cell, body);
-					}
+					// the seconds with power since the last scan
+					Scan (detector, Altitude, detector.TimerEcho, ref ping, ref detected);
 					detector.TimerEcho = 0;
 				}
 			}

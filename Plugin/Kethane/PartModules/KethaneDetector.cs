@@ -25,6 +25,10 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false)]
         public float DetectingHeight;
 
+        // in degrees; 0 only scans the cell right below the detector
+        [KSPField(isPersistant = false)]
+        public float FieldOfView;
+
         [KSPField(isPersistant = false)]
         public float PowerConsumption;
 
@@ -35,6 +39,8 @@ namespace Kethane.PartModules
 
         internal List<string> resources;
 		internal KethaneProtoDetector scanner;
+
+        private float nextWidthUpdate;
 
         [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_Activate", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
         public void EnableDetection()
@@ -93,6 +99,12 @@ namespace Kethane.PartModules
         [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Status", groupName = groupName, groupDisplayName = groupTitle)]
         public string Status;
 
+        [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Detector_Width", groupName = groupName, groupDisplayName = groupTitle)]
+        public string ScanWidth;
+
+        [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Detector_BestAltitude", groupName = groupName, groupDisplayName = groupTitle)]
+        public string BestAltitude;
+
         public override string GetModuleDisplayName()
         {
             return Texts.Get("Detector_Group");
@@ -105,7 +117,7 @@ namespace Kethane.PartModules
 
         public override string GetInfo()
         {
-            return Texts.Format("Detector_Info", DetectingHeight.ToString("N0"), PowerConsumption.ToString("F2"), DetectingPeriod.ToString("F2"), String.Join(", ", resources.Select(Texts.ResourceName).ToArray()));
+            return Texts.Format("Detector_Info", DetectingHeight.ToString("N0"), PowerConsumption.ToString("F2"), FieldOfView.ToString("0.#"), String.Join(", ", resources.Select(Texts.ResourceName).ToArray()));
         }
 
         public override void OnStart(PartModule.StartState state)
@@ -137,7 +149,9 @@ namespace Kethane.PartModules
             Events["EnableSounds"].active = !ScanningSound;
             Events["DisableSounds"].active = ScanningSound;
 
-            if (vessel.getTrueAltitude() <= this.DetectingHeight)
+            var altitude = vessel.getTrueAltitude();
+            updateScanWidth(altitude);
+            if (altitude <= this.DetectingHeight)
             {
                 if (IsDetecting && scanner != null)
                 {
@@ -162,6 +176,21 @@ namespace Kethane.PartModules
 					animator.PowerRatio = 0;
 				}
             }
+        }
+
+        private void updateScanWidth(double altitude)
+        {
+            // often enough to read, and no new texts in every frame
+            if (Time.unscaledTime < nextWidthUpdate) { return; }
+            nextWidthUpdate = Time.unscaledTime + 0.5f;
+
+            Fields["ScanWidth"].guiActive = Fields["BestAltitude"].guiActive = FieldOfView > 0;
+            if (FieldOfView <= 0) { return; }
+
+            var radius = vessel.mainBody.Radius;
+            var width = altitude <= DetectingHeight ? 2 * radius * ScanArea.GetHalfAngle(radius, altitude, FieldOfView) : 0;
+            ScanWidth = Texts.Format("Kilometres", (width / 1000).ToString(width < 10000 ? "F1" : "F0"));
+            BestAltitude = Texts.Format("Kilometres", (ScanArea.GetBestAltitude(radius, DetectingHeight, FieldOfView) / 1000).ToString("F0"));
         }
     }
 }

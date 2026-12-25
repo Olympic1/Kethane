@@ -10,6 +10,7 @@ public class KethaneProtoDetector
 	public float DetectingPeriod;
 	public float DetectingHeight;
 	public float PowerConsumption;
+	public float FieldOfView;
 	public List<string> resources;
 	KethaneVesselScanner vesselScanner;
 	bool isDetecting;
@@ -33,6 +34,7 @@ public class KethaneProtoDetector
 		DetectingPeriod = det.DetectingPeriod;
 		DetectingHeight = det.DetectingHeight;
 		PowerConsumption = det.PowerConsumption;
+		FieldOfView = det.FieldOfView;
 		resources = det.resources;
 		IsDetecting = det.IsDetecting;
 		TimerEcho = 0;

@@ -30,6 +30,12 @@ For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 
 ### Changed
 
+#### Scanning
+
+- Detectors scan a wide track instead of only the cell right below them. The track gets wider with altitude. 90% of Kerbin takes about 2 to 3 days in a good polar orbit; it used to be 1 to 2 weeks.
+- Time warp no longer leaves gaps in the scanned track.
+- The KE-S110 covers the widest track from a high orbit, the KE-S210 works best in a low one. The right-click menu shows the current scan width and the best altitude for the body you are at.
+
 #### Map and toolbar
 
 - The toolbar window has the stock look. It can also switch the scan tone on and off. It has a Close button, remembers its position, and keeps clicks away from the map behind it.
@@ -116,6 +122,7 @@ For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 ### For modders and developers
 
 - The Kethane and KIntakeAir resources have the newer stock fields, such as display name, abbreviation, heat capacity and drain settings. Density and price are unchanged.
+- `KethaneDetector` has a new field `FieldOfView`, in degrees. Detectors without it only scan the cell right below them, as before.
 - `KethaneExtractor` and `KethaneConverter` have a new field `SpecialistBonus`: the extra speed per engineer level, 0.05 by default. Set it to 0 to turn the bonus off.
 - The texts are in `GameData/Kethane/Localization`. To add a language, copy the `en-us` node and give it the code of a language that KSP supports, such as `de-de`.
 - All parts use `MODEL` nodes with `rescaleFactor = 1`, and their attach nodes are in metres. The parts keep the same size.
