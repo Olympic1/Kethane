@@ -21,7 +21,7 @@ internal partial class ReservoirGenerator
         Mountains,
         // no coasts and lakes
         Sea,
-        // only the land there
+        // only the land there, without mountains
         Poles,
     }
 

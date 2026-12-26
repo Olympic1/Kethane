@@ -101,7 +101,8 @@ internal partial class ReservoirGenerator
         {
             return Allows(cell, terrain)
                 && (terrain != Terrain.Flat || relief[cell.Index] <= Math.Min(flat, flattest))
-                && (terrain != Terrain.Mountains || relief[cell.Index] >= steep);
+                && (terrain != Terrain.Mountains || relief[cell.Index] >= steep)
+                && (terrain != Terrain.Poles || isPolar(cell));
         }
 
         // for the rest of it: less strict, or the fields would be crumbs
@@ -111,7 +112,8 @@ internal partial class ReservoirGenerator
             {
                 case Terrain.Any: return true;
                 case Terrain.Sea: return sea.Contains(cell.Index);
-                case Terrain.Poles: return !IsSea(cell) && isPolar(cell);
+                // no straight edge: it may end a bit outside the polar region
+                case Terrain.Poles: return !IsSea(cell) && relief[cell.Index] <= hilly;
             }
 
             if (IsSea(cell) || isPolar(cell)) { return false; }
