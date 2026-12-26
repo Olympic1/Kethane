@@ -1,5 +1,6 @@
 using System;
 using GeodesicGrid;
+using Kethane.Deposits.Generators;
 using Kethane.Utilities;
 
 namespace Kethane.Deposits;

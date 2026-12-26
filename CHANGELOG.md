@@ -2,6 +2,12 @@
 
 Changes that matter to players come first; changes for modders and developers are at the end of each version.
 
+## Unreleased
+
+### For modders and developers
+
+- `IResourceGenerator` and `IBodyResources` are now in the namespace `Kethane.Deposits.Generators`. A plugin with its own generator has to be built again.
+
 ## 0.12.0
 
 By Olympic1, 2026. For KSP 1.8 to 1.12.5, all changes since 0.11.0.

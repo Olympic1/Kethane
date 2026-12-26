@@ -1,9 +1,9 @@
 using GeodesicGrid;
 
-namespace Kethane;
+namespace Kethane.Deposits.Generators;
 
 /// <summary>
-/// The deposits of one resource on one body. Stays in the namespace Kethane, for other mods.
+/// The deposits of one resource on one body.
 /// </summary>
 public interface IBodyResources
 {

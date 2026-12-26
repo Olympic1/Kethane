@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GeodesicGrid;
 using Kethane.Deposits;
+using Kethane.Deposits.Generators;
 using Kethane.Modules.Particles;
 using Kethane.Utilities;
 using Kethane.Vessels.Away;

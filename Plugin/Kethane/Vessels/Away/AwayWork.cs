@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GeodesicGrid;
+using Kethane.Deposits.Generators;
 using Kethane.Modules.Converter;
 using Kethane.Utilities;
 
