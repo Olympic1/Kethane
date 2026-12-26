@@ -23,15 +23,17 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+
+/*-----------------------------------------*\
+|   SUBSTITUTE YOUR MOD'S NAMESPACE HERE.   |
+\*-----------------------------------------*/
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
-/*-----------------------------------------*\
-|   SUBSTITUTE YOUR MOD'S NAMESPACE HERE.   |
-\*-----------------------------------------*/
 namespace Kethane.Utilities
 {
 

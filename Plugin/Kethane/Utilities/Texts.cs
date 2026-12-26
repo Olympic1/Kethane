@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using KSP.Localization;
 
-namespace Kethane
+namespace Kethane.Utilities
 {
     // The texts of the plugin, from GameData/Kethane/Localization. Attributes
     // (KSPField, KSPEvent and KSPAction) use the full tag: KSP translates those.

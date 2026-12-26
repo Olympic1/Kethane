@@ -1,9 +1,11 @@
-﻿using GeodesicGrid;
-using Kethane.PartModules;
-using Kethane.UserInterface;
-using System;
+﻿using System;
 using System.Linq;
 using System.Reflection;
+using GeodesicGrid;
+using Kethane.Deposits;
+using Kethane.Modules.Detector;
+using Kethane.Utilities;
+using Kethane.Windows.Map;
 using UnityEngine;
 
 namespace Kethane.Scenarios

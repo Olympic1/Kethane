@@ -5,13 +5,12 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using KethaneParticles;
+using KSPAssets.Loaders;
 using UnityEngine;
 using UnityEngine.Networking;
-using KSPAssets.Loaders;
 
-using KethaneParticles;
-
-namespace Kethane.ShaderLoader
+namespace Kethane.Utilities
 {
     [KSPAddon(KSPAddon.Startup.Instantly, true)]
     public class KethaneShaderLoader: MonoBehaviour
