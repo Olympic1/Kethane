@@ -97,7 +97,7 @@ internal partial class ReservoirGenerator
         };
     }
 
-    // An irregular shape around the middle, that stops at the coast.
+    // An irregular shape around the middle, that stops where the terrain ends.
     private static List<Cell> grow(Cell middle, double radius, Terrain terrain, TerrainMap map, HashSet<uint> taken, System.Random random)
     {
         var up = middle.Position.normalized;
@@ -120,7 +120,7 @@ internal partial class ReservoirGenerator
             foreach (var cell in cells[i].GetNeighbors(KethaneData.GridLevel))
             {
                 if (!visited.Add(cell.Index) || taken.Contains(cell.Index)) { continue; }
-                if (terrain != Terrain.Any && terrain != Terrain.Poles && map.IsSea(cell) != (terrain == Terrain.Sea)) { continue; }
+                if (!map.Allows(cell, terrain)) { continue; }
 
                 var direction = cell.Position.normalized;
                 var angle = Math.Atan2(Vector3.Dot(direction, north), Vector3.Dot(direction, east));

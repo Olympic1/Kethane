@@ -6,7 +6,7 @@ Changes that matter to players come first; changes for modders and developers ar
 
 ### Added
 
-- **Unique fields:** Kethane now comes in shallow pockets, deep reservoirs, seabed fields, polar fields and active springs. Each kind has its own terrain, size, depth and contents, and each field has its own shape and name. The fields are spread over the whole body. The map shows the name and kind of a scanned field.
+- **Unique fields:** Kethane now comes in shallow pockets, deep reservoirs, seabed fields, polar fields and active springs. Each kind has its own terrain, size, depth and contents, and each field has its own shape and name. The fields are spread over the whole body, and a kind without suitable terrain is rare or missing there. The map shows the name and kind of a scanned field.
 - Only new games get the new fields. An existing game keeps the deposits that it has.
 
 ### For modders and developers

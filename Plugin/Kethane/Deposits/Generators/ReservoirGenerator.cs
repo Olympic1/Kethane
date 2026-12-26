@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using GeodesicGrid;
 using Kethane.Utilities;
-using Kethane.Windows.Map;
+using UnityEngine;
 
 namespace Kethane.Deposits.Generators;
 
@@ -34,9 +34,10 @@ internal partial class ReservoirGenerator : IResourceGenerator
 
         try
         {
-            var terrain = TerrainData.ForBody(body);
-            var map = new TerrainMap(c => (terrain.GetHeightRatio(c) - 1) * body.Radius, body.ocean);
-            return Generate(settings, map, new System.Random(seeds.Next()));
+            var map = new TerrainMap(p => body.pqsController.GetSurfaceHeight(p) - body.pqsController.radius, body.Radius, body.ocean);
+            var fields = Generate(settings, map, new System.Random(seeds.Next()));
+            Log.Info(String.Format("Made {0} fields on {1} ({2})", fields.Count, body.name, map));
+            return fields;
         }
         catch (Exception e)
         {

@@ -13,10 +13,14 @@ internal partial class ReservoirGenerator
     internal enum Terrain
     {
         Any,
+        // all land outside the poles
         Land,
         Flat,
+        // also hills, but no mountains
+        Lowland,
         Mountains,
         Sea,
+        // only the land there
         Poles,
     }
 
