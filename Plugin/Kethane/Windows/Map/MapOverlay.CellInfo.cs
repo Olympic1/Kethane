@@ -1,5 +1,7 @@
 using System;
+using GeodesicGrid;
 using Kethane.Deposits;
+using Kethane.Deposits.Generators;
 using Kethane.Utilities;
 using UnityEngine;
 
@@ -74,8 +76,18 @@ public partial class MapOverlay
             }
 
             GUILayout.EndHorizontal();
+            showField(definition, cell);
         }
 
         GUILayout.EndVertical();
+    }
+
+    // the name and kind of the field under the mouse, for generators that have them
+    private void showField(ResourceDefinition definition, Cell cell)
+    {
+        var data = KethaneData.Current[definition.Resource][body];
+        var fields = data.Resources as IFieldResources;
+        var field = fields != null && (revealAll || data.IsCellScanned(cell)) ? fields.GetField(cell) : null;
+        if (field != null) { GUILayout.Label(Texts.Format("Map_Field", field.Name, fields.GetTypeTitle(field))); }
     }
 }

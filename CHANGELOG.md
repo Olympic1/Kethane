@@ -4,8 +4,14 @@ Changes that matter to players come first; changes for modders and developers ar
 
 ## Unreleased
 
+### Added
+
+- **Unique fields:** Kethane now comes in shallow pockets, deep reservoirs, seabed fields, polar fields and active springs. Each kind has its own terrain, size, depth and contents, and each field has its own shape and name. The map shows the name and kind of a scanned field.
+- Only new games get the new fields. An existing game keeps the deposits that it has.
+
 ### For modders and developers
 
+- `ReservoirGenerator` is a new generator with a `FieldType` node for each kind of field. A `Body` node can change the kinds for one planet or moon, or add its own. Kethane uses it instead of `LegacyResourceGenerator`, which still works; patches for the generator of Kethane need an update.
 - `IResourceGenerator` and `IBodyResources` are now in the namespace `Kethane.Deposits.Generators`. A plugin with its own generator has to be built again.
 
 ## 0.12.0
