@@ -4,7 +4,9 @@ using UnityEngine;
 
 namespace Kethane.Windows.Map;
 
-// The colours of the cells
+/// <remarks>
+/// The colours of the cells.
+/// </remarks>
 public partial class MapOverlay
 {
     public void RefreshCellColor(Cell cell, CelestialBody body)

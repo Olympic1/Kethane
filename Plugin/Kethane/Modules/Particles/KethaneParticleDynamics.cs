@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Kethane.Modules.Particles;
 
+/// <summary>
+/// Drove the particles of Unity's old particle system. Not compiled any more, see Kethane.csproj.
+/// </summary>
 public class KethaneParticleDynamics : PartModule
 {
     [KSPField(isPersistant = false)]

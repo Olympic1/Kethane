@@ -7,6 +7,9 @@ using Kethane.Vessels.Away;
 
 namespace Kethane.Modules.Converter;
 
+/// <summary>
+/// Turns resources into others. Runs slower when there is too little cooling, input or room for the output.
+/// </summary>
 public partial class KethaneConverter : PartModule, IResourceConsumer
 {
     private struct ResourceRate

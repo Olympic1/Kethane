@@ -6,9 +6,10 @@ using Kethane.Utilities;
 
 namespace Kethane.Vessels.Away;
 
-// The work of a vessel over a long time, without going through every second: it
-// looks at what limits each process, and jumps to the next moment that something
-// runs out, fills up, or the sun rises or sets.
+/// <summary>
+/// The work of a vessel over a long time, without going through every second: it looks at what limits each
+/// process, and jumps to the next moment that something runs out, fills up, or the sun rises or sets.
+/// </summary>
 internal partial class AwayWork
 {
     // Enough for years of days and nights. If it is not, the rest of the time is

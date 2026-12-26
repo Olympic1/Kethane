@@ -11,6 +11,9 @@ using UnityEngine;
 
 namespace Kethane.Modules.Drill;
 
+/// <summary>
+/// Drills resources out of the deposit below it.
+/// </summary>
 public partial class KethaneExtractor : PartModule, IResourceConsumer
 {
     public class Resource

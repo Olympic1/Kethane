@@ -3,8 +3,10 @@ using KSP.Localization;
 
 namespace Kethane.Utilities;
 
-// The texts of the plugin, from GameData/Kethane/Localization. Attributes
-// (KSPField, KSPEvent and KSPAction) use the full tag: KSP translates those.
+/// <summary>
+/// The texts of the plugin, from GameData/Kethane/Localization. Attributes (KSPField, KSPEvent and KSPAction) use
+/// the full tag: KSP translates those.
+/// </summary>
 internal static class Texts
 {
     private const string Prefix = "#autoLOC_Kethane_";

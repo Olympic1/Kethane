@@ -1,6 +1,8 @@
 namespace Kethane.Modules.Turbine;
 
-// The part menu and the action groups
+/// <remarks>
+/// The part menu and the action groups.
+/// </remarks>
 public partial class KethaneGenerator
 {
     [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Generator_Enable", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]

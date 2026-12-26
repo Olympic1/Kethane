@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Kethane.Utilities;
 
+/// <summary>
+/// The settings of the player, in PluginData/settings.cfg.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.Instantly, true)]
 internal class SettingsManager : MonoBehaviour
 {

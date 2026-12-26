@@ -6,6 +6,9 @@ using Kethane.Windows.Map;
 
 namespace Kethane.Scenarios;
 
+/// <summary>
+/// The tutorial about scanning. The saved game in Tutorials refers to it by name.
+/// </summary>
 public class KethaneScanningTutorial : TutorialScenario
 {
     protected override void OnAssetSetup()

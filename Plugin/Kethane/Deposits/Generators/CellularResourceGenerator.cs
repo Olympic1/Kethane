@@ -5,6 +5,9 @@ using Kethane.Utilities;
 
 namespace Kethane.Deposits.Generators;
 
+/// <summary>
+/// Base for generators with an amount for each cell. Nothing in Kethane uses it: it is there for other mods.
+/// </summary>
 public abstract class CellularResourceGenerator : IResourceGenerator
 {
     public IBodyResources Load(CelestialBody body, ConfigNode node)

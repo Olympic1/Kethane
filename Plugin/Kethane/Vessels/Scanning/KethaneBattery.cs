@@ -1,5 +1,8 @@
 namespace Kethane.Vessels.Scanning;
 
+/// <summary>
+/// The electric charge in a part of a loaded vessel.
+/// </summary>
 public class KethaneBattery : IKethaneBattery
 {
     PartResource partResource;

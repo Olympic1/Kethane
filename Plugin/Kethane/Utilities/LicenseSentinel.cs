@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace Kethane.Utilities;
 
+/// <summary>
+/// Puts the license, which is inside the plugin, next to it.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.Instantly, true)]
 internal class LicenseSentinel : MonoBehaviour
 {

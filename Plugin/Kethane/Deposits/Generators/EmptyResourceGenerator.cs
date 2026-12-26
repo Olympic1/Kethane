@@ -2,6 +2,9 @@ using GeodesicGrid;
 
 namespace Kethane.Deposits.Generators;
 
+/// <summary>
+/// No deposits at all, for a resource whose generator cannot be loaded.
+/// </summary>
 internal class EmptyResourceGenerator : IResourceGenerator
 {
     private static readonly IBodyResources bodyResources = new BodyResources();

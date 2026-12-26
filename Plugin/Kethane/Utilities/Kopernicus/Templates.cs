@@ -3,6 +3,9 @@ using System.Reflection;
 
 namespace Kethane.Utilities.Kopernicus;
 
+/// <summary>
+/// The body that Kopernicus shows in the main menu.
+/// </summary>
 public class Templates
 {
     static Type KopernicusTemplates_class;

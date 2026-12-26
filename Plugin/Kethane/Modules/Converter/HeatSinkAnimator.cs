@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Kethane.Modules.Converter;
 
+/// <summary>
+/// The heat sinks of a converter: the cooling that they give, and the animations for opening and glowing.
+/// </summary>
 public class HeatSinkAnimator : PartModule, IMultipleDragCube
 {
     [KSPField(isPersistant = false)]

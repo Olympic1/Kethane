@@ -3,6 +3,9 @@ using System.Reflection;
 
 namespace Kethane.Utilities.Kopernicus;
 
+/// <summary>
+/// The events of Kopernicus, if it is installed.
+/// </summary>
 public class Events
 {
     static Type KopernicusEvents_class;

@@ -1,6 +1,8 @@
 namespace Kethane.Modules.Detector;
 
-// The part menu and the action groups
+/// <remarks>
+/// The part menu and the action groups.
+/// </remarks>
 public partial class KethaneDetector
 {
     [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_Activate", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]

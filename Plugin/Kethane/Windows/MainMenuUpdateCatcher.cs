@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace Kethane.Windows;
 
+/// <summary>
+/// Follows Kopernicus when that shows another body in the main menu.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.Instantly, true)]
 internal class MainMenuUpdateCatcher : MonoBehaviour
 {

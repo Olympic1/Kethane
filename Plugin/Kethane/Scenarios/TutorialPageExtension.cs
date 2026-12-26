@@ -2,6 +2,9 @@ using System.Reflection;
 
 namespace Kethane.Scenarios;
 
+/// <summary>
+/// Sets the dialog of a tutorial page, which KSP keeps private.
+/// </summary>
 public static class TutorialPageExtension
 {
     static FieldInfo dialogField = FindDialogField();

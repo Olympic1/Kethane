@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Kethane.Utilities;
 
+/// <summary>
+/// Resources, animations and the engineer bonus for the part modules.
+/// </summary>
 internal static class PartExtensions
 {
     public static void GetConnectedResourceTotals(this Part part, String resourceName, out double amount, out double maxAmount, bool pulling = true)

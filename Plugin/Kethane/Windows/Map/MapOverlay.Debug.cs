@@ -6,7 +6,9 @@ using Kethane.Deposits;
 
 namespace Kethane.Windows.Map;
 
-// The debug options in the map window
+/// <remarks>
+/// The debug options in the map window.
+/// </remarks>
 public partial class MapOverlay
 {
     // the toggle also calls back when it is only synchronized

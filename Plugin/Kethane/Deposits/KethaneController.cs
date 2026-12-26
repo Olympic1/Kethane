@@ -6,6 +6,9 @@ using Kethane.Utilities;
 
 namespace Kethane.Deposits;
 
+/// <summary>
+/// The resources from the KethaneResource nodes in the configs.
+/// </summary>
 public class KethaneController
 {
     private static IEnumerable<ResourceDefinition> resourceDefinitions = null;

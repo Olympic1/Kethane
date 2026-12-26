@@ -9,6 +9,9 @@ using UnityEngine;
 
 namespace Kethane.Windows.Map;
 
+/// <summary>
+/// Kethane in the KerbNet window.
+/// </summary>
 public class KerbNetModeKethane : KerbNetMode
 {
     CelestialBody body;

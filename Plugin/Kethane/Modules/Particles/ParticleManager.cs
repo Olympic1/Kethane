@@ -6,6 +6,10 @@ using UnityEngine;
 
 namespace Kethane.Modules.Particles;
 
+/// <summary>
+/// The particle systems of the flight, shared by all emitters of the same kind. Made when the first emitter needs
+/// one.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.Flight, false)]
 public class ParticleManager : MonoBehaviour
 {

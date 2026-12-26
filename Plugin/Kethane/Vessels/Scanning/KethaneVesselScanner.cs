@@ -8,6 +8,10 @@ using UnityEngine;
 
 namespace Kethane.Vessels.Scanning;
 
+/// <summary>
+/// Scans with the detectors of a vessel, also when it is not loaded. That is why it takes the power from the
+/// batteries itself.
+/// </summary>
 public partial class KethaneVesselScanner : VesselModule
 {
     List<KethaneDetector> detectors;

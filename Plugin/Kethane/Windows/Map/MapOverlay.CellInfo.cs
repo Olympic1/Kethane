@@ -5,7 +5,9 @@ using UnityEngine;
 
 namespace Kethane.Windows.Map;
 
-// The window with the contents of the cell under the mouse
+/// <remarks>
+/// The window with the contents of the cell under the mouse.
+/// </remarks>
 public partial class MapOverlay
 {
     public void OnGUI()

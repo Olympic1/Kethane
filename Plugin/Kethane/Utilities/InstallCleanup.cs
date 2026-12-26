@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace Kethane.Utilities;
 
+/// <summary>
+/// Removes the plugins of very old versions.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.Instantly, true)]
 internal class InstallCleanup : MonoBehaviour
 {

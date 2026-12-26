@@ -1,5 +1,8 @@
 namespace Kethane.Vessels.Scanning;
 
+/// <summary>
+/// Something with electric charge, on a vessel that is loaded or not.
+/// </summary>
 public interface IKethaneBattery
 {
     double amount { get; set; }

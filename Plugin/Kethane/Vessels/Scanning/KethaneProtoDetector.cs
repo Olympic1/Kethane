@@ -5,6 +5,9 @@ using Kethane.Utilities;
 
 namespace Kethane.Vessels.Scanning;
 
+/// <summary>
+/// What the scanner has to know about a detector, also while its vessel is not loaded.
+/// </summary>
 public class KethaneProtoDetector
 {
     public float DetectingPeriod;

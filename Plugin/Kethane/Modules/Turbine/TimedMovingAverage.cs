@@ -2,6 +2,9 @@ using System.Collections.Generic;
 
 namespace Kethane.Modules.Turbine;
 
+/// <summary>
+/// The average of a value over the last seconds.
+/// </summary>
 internal class TimedMovingAverage
 {
     private struct TimedValue

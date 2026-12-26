@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace Kethane.Modules.Particles;
 
+/// <summary>
+/// A place on a part where particles come out, such as the gas of a drill.
+/// </summary>
 public class KethaneParticleEmitter : PartModule
 {
     ParticleManager.Emitter emitter;

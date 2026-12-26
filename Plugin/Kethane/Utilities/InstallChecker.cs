@@ -6,6 +6,9 @@ using UnityEngine;
 
 namespace Kethane.Utilities;
 
+/// <summary>
+/// Warns when Kethane.dll is not in its own folder.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.MainMenu, true)]
 internal class InstallChecker : MonoBehaviour
 {

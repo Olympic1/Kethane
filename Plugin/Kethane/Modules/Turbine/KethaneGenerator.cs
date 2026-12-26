@@ -8,6 +8,9 @@ using UnityEngine;
 
 namespace Kethane.Modules.Turbine;
 
+/// <summary>
+/// Burns Kethane for electric charge, and gives some xenon.
+/// </summary>
 public partial class KethaneGenerator : PartModule, IResourceConsumer
 {
     private const string groupName = "KethaneGenerator";

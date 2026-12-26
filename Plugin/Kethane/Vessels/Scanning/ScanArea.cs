@@ -7,9 +7,10 @@ using UnityEngine;
 
 namespace Kethane.Vessels.Scanning;
 
-// The part of a body that a detector sees: a circle around the point below it.
-// All angles are measured at the centre of the body, unless they are the
-// detector's own field of view.
+/// <summary>
+/// The part of a body that a detector sees: a circle around the point below it. All angles are measured at the
+/// centre of the body, unless they are the detector's own field of view.
+/// </summary>
 internal static class ScanArea
 {
     // Even the smallest moon takes more than one look

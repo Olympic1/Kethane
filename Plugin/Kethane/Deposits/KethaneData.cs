@@ -6,6 +6,9 @@ using Kethane.Windows.Map;
 
 namespace Kethane.Deposits;
 
+/// <summary>
+/// Everything about the deposits that is saved with the game. Resources and bodies are looked up by name.
+/// </summary>
 [KSPScenario(ScenarioCreationOptions.AddToAllGames,
              GameScenes.SPACECENTER, GameScenes.FLIGHT,
              GameScenes.TRACKSTATION)]

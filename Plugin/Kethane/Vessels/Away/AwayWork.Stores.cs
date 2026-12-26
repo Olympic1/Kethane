@@ -3,7 +3,9 @@ using System.Collections.Generic;
 
 namespace Kethane.Vessels.Away;
 
-// What the work is made of: stores, and processes that use or fill them
+/// <remarks>
+/// What the work is made of: stores, and processes that use or fill them.
+/// </remarks>
 internal partial class AwayWork
 {
     internal class Store

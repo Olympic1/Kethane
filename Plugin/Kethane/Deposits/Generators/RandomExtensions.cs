@@ -1,5 +1,8 @@
 namespace Kethane.Deposits.Generators;
 
+/// <summary>
+/// Random numbers between two values.
+/// </summary>
 internal static class RandomExtensions
 {
     public static float Range(this System.Random random, float min, float max)

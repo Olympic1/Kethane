@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace Kethane.Modules.Drill;
 
+/// <summary>
+/// Moves a drill with the animations of its model.
+/// </summary>
 public class KethaneDrillAnimator : PartModule, IExtractorAnimator
 {
     [KSPField(isPersistant = false)]

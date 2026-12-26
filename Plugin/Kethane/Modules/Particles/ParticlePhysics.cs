@@ -4,10 +4,11 @@ using UnityEngine;
 
 namespace Kethane.Modules.Particles;
 
-
+/// <summary>
+/// Moves the particles of one system, and emits new ones for its emitters.
+/// </summary>
 public class ParticlePhysics : MonoBehaviour
 {
-
     public class FloatVolume
     {
         float[] data;

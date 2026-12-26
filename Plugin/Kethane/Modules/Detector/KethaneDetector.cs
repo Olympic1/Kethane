@@ -9,6 +9,10 @@ using UnityEngine;
 
 namespace Kethane.Modules.Detector;
 
+/// <summary>
+/// Switches the scanning on and off, and shows its settings. The scanning itself is done for the whole vessel, by
+/// KethaneVesselScanner.
+/// </summary>
 public partial class KethaneDetector : PartModule, IResourceConsumer
 {
     private const string groupName = "KethaneDetector";

@@ -2,6 +2,9 @@ using System.Linq;
 
 namespace Kethane.Modules;
 
+/// <summary>
+/// Turns a Kerbal on EVA into Kethane.
+/// </summary>
 public class KethaneKerbalBlender : PartModule
 {
     [KSPEvent(guiName = "#autoLOC_Kethane_BlendKerbal", externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f)]

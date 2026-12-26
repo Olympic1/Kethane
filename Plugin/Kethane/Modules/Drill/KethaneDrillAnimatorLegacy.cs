@@ -2,6 +2,9 @@ using UnityEngine;
 
 namespace Kethane.Modules.Drill;
 
+/// <summary>
+/// Moves the radial drill, whose model has no animations: each part of the arm is moved by the code.
+/// </summary>
 public class KethaneDrillAnimatorLegacy : PartModule, IExtractorAnimator
 {
     private Transform BaseTransform, Cyl1Transform, Cyl2Transform, Cyl3Transform;
@@ -38,7 +41,6 @@ public class KethaneDrillAnimatorLegacy : PartModule, IExtractorAnimator
         {
             case DeployState.Idle:
                 {
-
                     if (down)
                         DrillDeploymentState = DeployState.DeployBase;
                 }

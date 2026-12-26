@@ -8,6 +8,9 @@ using UnityEngine;
 
 namespace Kethane.Windows;
 
+/// <summary>
+/// The grid with deposits around the planet in the main menu.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.MainMenu, false)]
 internal class MainMenuOverlay : MonoBehaviour
 {

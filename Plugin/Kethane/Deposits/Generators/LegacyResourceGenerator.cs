@@ -8,6 +8,10 @@ using UnityEngine;
 
 namespace Kethane.Deposits.Generators;
 
+/// <summary>
+/// Deposits as polygons that can recover over time. The first generator of Kethane: saved games refer to it by
+/// name.
+/// </summary>
 internal class LegacyResourceGenerator : IResourceGenerator
 {
     private GeneratorConfiguration config;

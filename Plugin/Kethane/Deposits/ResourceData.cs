@@ -6,6 +6,10 @@ using Kethane.Utilities;
 
 namespace Kethane.Deposits;
 
+/// <summary>
+/// One resource on all bodies, with the generator that made its deposits. The generator is saved too, so that an
+/// existing game keeps its deposits when the config changes.
+/// </summary>
 public class ResourceData
 {
     private IResourceGenerator generator;

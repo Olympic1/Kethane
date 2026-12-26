@@ -5,7 +5,9 @@ using UnityEngine;
 
 namespace Kethane.Vessels.Scanning;
 
-// The cells on the track of the vessel
+/// <remarks>
+/// The cells on the track of the vessel.
+/// </remarks>
 public partial class KethaneVesselScanner
 {
     // Scans the track of the last seconds, or only what is below the vessel now

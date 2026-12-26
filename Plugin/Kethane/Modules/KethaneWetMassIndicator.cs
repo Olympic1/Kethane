@@ -4,6 +4,9 @@ using Kethane.Utilities;
 
 namespace Kethane.Modules;
 
+/// <summary>
+/// Shows the mass of a full tank in the part list.
+/// </summary>
 public class KethaneWetMassIndicator : PartModule
 {
     [KSPField(isPersistant = false)]

@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Kethane.Utilities;
 
+/// <summary>
+/// Reads values from configs and saved games, and the altitude above the ground.
+/// </summary>
 internal static class Misc
 {
     #region Parsing utility methods

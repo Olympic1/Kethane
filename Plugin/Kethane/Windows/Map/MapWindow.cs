@@ -7,8 +7,10 @@ using UnityEngine;
 
 namespace Kethane.Windows.Map;
 
-// The window behind the toolbar button: a stock PopupDialog. MapOverlay
-// decides when it is on screen (only while the map is).
+/// <summary>
+/// The window behind the toolbar button: a stock PopupDialog. MapOverlay decides when it is on screen (only while
+/// the map is).
+/// </summary>
 internal static class MapWindow
 {
     private const string DialogName = "KethaneMapWindow";

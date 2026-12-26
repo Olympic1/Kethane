@@ -7,6 +7,9 @@ using UnityEngine.Rendering;
 
 namespace Kethane.Windows.Map;
 
+/// <summary>
+/// Draws the hexagons as one mesh around a body.
+/// </summary>
 internal class OverlayRenderer : MonoBehaviour
 {
     private Mesh mesh;

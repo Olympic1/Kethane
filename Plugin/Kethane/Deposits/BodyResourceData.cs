@@ -4,6 +4,9 @@ using Kethane.Utilities;
 
 namespace Kethane.Deposits;
 
+/// <summary>
+/// One resource on one body: its deposits, and the cells that have been scanned.
+/// </summary>
 public class BodyResourceData
 {
     private readonly CellSet scans;

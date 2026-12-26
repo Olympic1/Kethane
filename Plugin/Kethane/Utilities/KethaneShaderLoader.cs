@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Kethane.Utilities;
 
+/// <summary>
+/// Loads the shaders from kethane.ksp.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.Instantly, true)]
 public class KethaneShaderLoader : MonoBehaviour
 {

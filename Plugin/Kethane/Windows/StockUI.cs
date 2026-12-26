@@ -8,7 +8,9 @@ using UnityEngine.EventSystems;
 
 namespace Kethane.Windows;
 
-// Is the mouse over a part of the game's UI (and not over the map)?
+/// <summary>
+/// Is the mouse over a part of the game's UI (and not over the map)?
+/// </summary>
 internal static class StockUI
 {
     // the metal ring around the ball, relative to the ball itself

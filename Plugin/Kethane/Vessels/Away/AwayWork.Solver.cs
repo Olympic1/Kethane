@@ -2,7 +2,9 @@ using System;
 
 namespace Kethane.Vessels.Away;
 
-// Finds the speed of each process, and goes through the time
+/// <remarks>
+/// Finds the speed of each process, and goes through the time.
+/// </remarks>
 internal partial class AwayWork
 {
     public void Run(double seconds)

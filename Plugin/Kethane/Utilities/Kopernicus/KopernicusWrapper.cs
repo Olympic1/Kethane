@@ -2,6 +2,9 @@ using System;
 
 namespace Kethane.Utilities.Kopernicus;
 
+/// <summary>
+/// Finds Kopernicus, so that Kethane can use it without needing it.
+/// </summary>
 public class KopernicusWrapper
 {
     static bool inited = false;

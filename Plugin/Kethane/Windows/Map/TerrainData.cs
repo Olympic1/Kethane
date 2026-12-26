@@ -7,6 +7,9 @@ using Kethane.Utilities;
 
 namespace Kethane.Windows.Map;
 
+/// <summary>
+/// The height of the terrain in each cell, read once for each body.
+/// </summary>
 public class TerrainData
 {
     private static readonly Dictionary<string, TerrainData> bodies = new Dictionary<string, TerrainData>();

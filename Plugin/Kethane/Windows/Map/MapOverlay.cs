@@ -9,6 +9,9 @@ using UnityEngine;
 
 namespace Kethane.Windows.Map;
 
+/// <summary>
+/// The hexagons on the map, with the toolbar button and the player's choices.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.MainMenu, true)]
 public partial class MapOverlay : MonoBehaviour
 {

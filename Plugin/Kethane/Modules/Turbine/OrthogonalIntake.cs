@@ -3,6 +3,9 @@ using System.Linq;
 
 namespace Kethane.Modules.Turbine;
 
+/// <summary>
+/// Air intake of the turbine: how much it takes depends on the throttle and the speed, not on the direction.
+/// </summary>
 public class OrthogonalIntake : PartModule
 {
     [KSPField(isPersistant = false)]

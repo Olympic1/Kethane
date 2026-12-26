@@ -10,8 +10,10 @@ using UnityEngine;
 
 namespace Kethane.Vessels.Away;
 
-// Drills, converters and generators only run while their vessel is loaded. This
-// makes up for the time that it was not, once the player is back.
+/// <summary>
+/// Drills, converters and generators only run while their vessel is loaded. This makes up for the time that it
+/// was not, once the player is back.
+/// </summary>
 public class KethaneAwayWorker : VesselModule
 {
     // when the equipment last ran by itself

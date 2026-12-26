@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Kethane.Utilities;
 
+/// <summary>
+/// Copies the tutorial to where KSP looks for it.
+/// </summary>
 [KSPAddon(KSPAddon.Startup.Instantly, true)]
 internal class TutorialInstaller : MonoBehaviour
 {

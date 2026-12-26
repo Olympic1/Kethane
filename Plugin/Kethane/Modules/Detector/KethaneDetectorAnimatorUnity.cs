@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace Kethane.Modules.Detector;
 
+/// <summary>
+/// Shows a detector with the animations of its model. Kethane's own parts do not use it.
+/// </summary>
 public class KethaneDetectorAnimatorUnity : PartModule, IDetectorAnimator
 {
     public bool IsDetecting { private get; set; }

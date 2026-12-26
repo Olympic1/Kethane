@@ -2,7 +2,9 @@ using UnityEngine;
 
 namespace Kethane.Vessels.Scanning;
 
-// Batteries, generators and solar panels, also of a vessel that is not loaded
+/// <remarks>
+/// Batteries, generators and solar panels, also of a vessel that is not loaded.
+/// </remarks>
 public partial class KethaneVesselScanner
 {
     void FindBatteries()
