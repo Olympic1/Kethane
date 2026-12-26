@@ -25,30 +25,8 @@ internal partial class ReservoirGenerator
             var type = pickType(settings.Types.Where(t => places[t].Count > 0), random);
             if (type == null) { break; }
 
-            var middle = places[type][random.Next(places[type].Count)];
-            if (taken.Contains(middle.Index)) { continue; }
-
-            var radius = random.Range(type.MinRadius, type.MaxRadius);
-            var cells = grow(middle, radius, type.Terrain, map, taken, random);
-            if (cells.Count < 3) { continue; }
-
-            foreach (var cell in cells)
-            {
-                taken.Add(cell.Index);
-                foreach (var neighbor in cell.GetNeighbors(KethaneData.GridLevel)) { taken.Add(neighbor.Index); }
-            }
-
-            // large fields often hold more, but not always
-            var size = type.MaxRadius > type.MinRadius ? (radius - type.MinRadius) / (type.MaxRadius - type.MinRadius) : 0.5;
-            var quantity = type.MinQuantity + (type.MaxQuantity - type.MinQuantity) * (size + random.NextDouble()) / 2;
-            fields.Add(new KethaneField
-            {
-                Type = type.Name,
-                Depth = Math.Round(random.Range(type.MinDepth, type.MaxDepth)),
-                Quantity = quantity,
-                InitialQuantity = quantity,
-                Cells = cells.AsReadOnly(),
-            });
+            var field = place(type, places[type], fields, map, taken, random);
+            if (field != null) { fields.Add(field); }
         }
 
         // every field on a body has its own name
@@ -70,6 +48,53 @@ internal partial class ReservoirGenerator
             if (pick < 0) { return type; }
         }
         return list.LastOrDefault();
+    }
+
+    // the cells in a circle
+    private static double getSize(double radius)
+    {
+        return Cell.CountAtLevel(KethaneData.GridLevel) * (1 - Math.Cos(radius * Math.PI / 180)) / 2;
+    }
+
+    // Far from the other fields, so that they are spread over the whole body.
+    private static KethaneField place(FieldType type, List<Cell> places, List<KethaneField> fields, TerrainMap map, HashSet<uint> taken, System.Random random)
+    {
+        var free = places.Where(c => !taken.Contains(c.Index)).ToList();
+        if (free.Count == 0) { return null; }
+
+        var radius = random.Range(type.MinRadius, type.MaxRadius);
+        var fullSize = getSize(radius);
+        var middles = Enumerable.Range(0, 20).Select(i => free[random.Next(free.Count)])
+            .OrderByDescending(c => fields.Select(f => -Vector3.Dot(f.Cells[0].Position.normalized, c.Position.normalized)).DefaultIfEmpty(0).Min()).ToList();
+
+        // a smaller one only where the terrain has no room for more
+        List<Cell> cells = null;
+        foreach (var middle in middles)
+        {
+            var grown = grow(middle, radius, type.Terrain, map, taken, random);
+            if (cells == null || grown.Count > cells.Count) { cells = grown; }
+            if (cells.Count >= fullSize * 0.5) { break; }
+        }
+        if (cells.Count < 3) { return null; }
+
+        foreach (var cell in cells)
+        {
+            taken.Add(cell.Index);
+            foreach (var neighbor in cell.GetNeighbors(KethaneData.GridLevel)) { taken.Add(neighbor.Index); }
+        }
+
+        // large fields often hold more, but not always
+        var size = type.MaxRadius > type.MinRadius ? (radius - type.MinRadius) / (type.MaxRadius - type.MinRadius) : 0.5;
+        size *= Math.Min(1, cells.Count / fullSize);
+        var quantity = type.MinQuantity + (type.MaxQuantity - type.MinQuantity) * (size + random.NextDouble()) / 2;
+        return new KethaneField
+        {
+            Type = type.Name,
+            Depth = Math.Round(random.Range(type.MinDepth, type.MaxDepth)),
+            Quantity = quantity,
+            InitialQuantity = quantity,
+            Cells = cells.AsReadOnly(),
+        };
     }
 
     // An irregular shape around the middle, that stops at the coast.
