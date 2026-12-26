@@ -1,10 +1,9 @@
-﻿namespace Kethane.Modules.Drill
+namespace Kethane.Modules.Drill;
+
+public enum ExtractorState
 {
-    public enum ExtractorState
-    {
-        Deployed,
-        Deploying,
-        Retracted,
-        Retracting,
-    }
+    Deployed,
+    Deploying,
+    Retracted,
+    Retracting,
 }

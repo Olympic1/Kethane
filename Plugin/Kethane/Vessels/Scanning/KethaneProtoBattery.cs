@@ -1,32 +1,31 @@
-﻿namespace Kethane.Vessels.Scanning
+namespace Kethane.Vessels.Scanning;
+
+public class KethaneProtoBattery : IKethaneBattery
 {
-public class KethaneProtoBattery: IKethaneBattery
-{
-	ProtoPartResourceSnapshot protoResource;
+    ProtoPartResourceSnapshot protoResource;
 
-	public KethaneProtoBattery (ProtoPartResourceSnapshot res)
-	{
-		protoResource = res;
-	}
+    public KethaneProtoBattery(ProtoPartResourceSnapshot res)
+    {
+        protoResource = res;
+    }
 
-	public double amount
-	{
-		get { return protoResource.amount; }
-		set { protoResource.amount = value; }
-	}
+    public double amount
+    {
+        get { return protoResource.amount; }
+        set { protoResource.amount = value; }
+    }
 
-	public double maxAmount
-	{
-		get { return protoResource.maxAmount; }
-		// no plan on setting at this stage
-		//set { protoResource.maxAmount = value; }
-	}
+    public double maxAmount
+    {
+        get { return protoResource.maxAmount; }
+        // no plan on setting at this stage
+        //set { protoResource.maxAmount = value; }
+    }
 
-	public bool flowState
-	{
-		get { return protoResource.flowState; }
-		// no plan on setting at this stage
-		//set { protoResource.flowState = value; }
-	}
-}
+    public bool flowState
+    {
+        get { return protoResource.flowState; }
+        // no plan on setting at this stage
+        //set { protoResource.flowState = value; }
+    }
 }

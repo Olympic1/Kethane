@@ -1,62 +1,61 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using UnityEngine;
+using Kethane.Utilities;
 
-namespace Kethane.Deposits
+namespace Kethane.Deposits;
+
+public class KethaneController
 {
-    public class KethaneController
+    private static IEnumerable<ResourceDefinition> resourceDefinitions = null;
+
+    public static IEnumerable<ResourceDefinition> ResourceDefinitions
     {
-        private static IEnumerable<ResourceDefinition> resourceDefinitions = null;
-
-        public static IEnumerable<ResourceDefinition> ResourceDefinitions
+        get
         {
-            get
+            if (resourceDefinitions == null)
             {
-                if (resourceDefinitions == null)
-                {
-                    resourceDefinitions = loadResourceDefinitions();
-                }
-                return resourceDefinitions;
+                resourceDefinitions = loadResourceDefinitions();
+            }
+            return resourceDefinitions;
+        }
+    }
+
+    private static IEnumerable<ResourceDefinition> loadResourceDefinitions()
+    {
+        var defs = new SortedDictionary<String, ResourceDefinition>();
+
+        foreach (var definition in GameDatabase.Instance.GetConfigNodes("KethaneResource").Select(TryLoadResourceDefinition).Where(d => d != null))
+        {
+            if (!PartResourceLibrary.Instance.resourceDefinitions.Contains(definition.Resource))
+            {
+                Log.Warning(String.Format("{0} is an unknown resource, ignoring", definition.Resource));
+            }
+            else if (defs.ContainsKey(definition.Resource))
+            {
+                Log.Warning(String.Format("Duplicate definition for {0}, ignoring", definition.Resource));
+            }
+            else
+            {
+                defs[definition.Resource] = definition;
             }
         }
 
-        private static IEnumerable<ResourceDefinition> loadResourceDefinitions()
+        Log.Info(String.Format("Loaded {0} resource definitions", defs.Count));
+        return new ReadOnlyCollection<ResourceDefinition>(defs.Values.ToArray());
+    }
+
+    private static ResourceDefinition TryLoadResourceDefinition(ConfigNode node)
+    {
+        try
         {
-            var defs = new SortedDictionary<String, ResourceDefinition>();
-
-            foreach (var definition in GameDatabase.Instance.GetConfigNodes("KethaneResource").Select(TryLoadResourceDefinition).Where(d => d != null))
-            {
-                if (!PartResourceLibrary.Instance.resourceDefinitions.Contains(definition.Resource))
-                {
-                    Debug.LogWarning(String.Format("[Kethane] {0} is an unknown resource, ignoring", definition.Resource));
-                }
-                else if (defs.ContainsKey(definition.Resource))
-                {
-                    Debug.LogWarning(String.Format("[Kethane] Duplicate definition for {0}, ignoring", definition.Resource));
-                }
-                else
-                {
-                    defs[definition.Resource] = definition;   
-                }
-            }
-
-            Debug.Log(String.Format("[Kethane] Loaded {0} resource definitions", defs.Count));
-            return new ReadOnlyCollection<ResourceDefinition>(defs.Values.ToArray());
+            return new ResourceDefinition(node);
         }
-
-        private static ResourceDefinition TryLoadResourceDefinition(ConfigNode node)
+        catch (Exception e)
         {
-            try
-            {
-                return new ResourceDefinition(node);
-            }
-            catch (Exception e)
-            {
-                Debug.LogError(String.Format("[Kethane] Error loading resource definition:\n\n{0}", e));
-                return null;
-            }
+            Log.Error(String.Format("Error loading resource definition:\n\n{0}", e));
+            return null;
         }
     }
 }

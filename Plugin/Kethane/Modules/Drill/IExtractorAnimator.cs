@@ -1,9 +1,8 @@
-﻿namespace Kethane.Modules.Drill
+namespace Kethane.Modules.Drill;
+
+public interface IExtractorAnimator
 {
-    public interface IExtractorAnimator
-    {
-        ExtractorState CurrentState { get; }
-        void Deploy();
-        void Retract();
-    }
+    ExtractorState CurrentState { get; }
+    void Deploy();
+    void Retract();
 }

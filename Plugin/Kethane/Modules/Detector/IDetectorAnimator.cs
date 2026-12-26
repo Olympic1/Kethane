@@ -1,8 +1,7 @@
-﻿namespace Kethane.Modules.Detector
+namespace Kethane.Modules.Detector;
+
+public interface IDetectorAnimator
 {
-    public interface IDetectorAnimator
-    {
-        bool IsDetecting { set; }
-        float PowerRatio { set; }
-    }
+    bool IsDetecting { set; }
+    float PowerRatio { set; }
 }

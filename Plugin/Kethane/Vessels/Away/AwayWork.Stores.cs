@@ -1,75 +1,67 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using GeodesicGrid;
-using Kethane.Deposits;
-using Kethane.Modules.Converter;
-using Kethane.Modules.Detector;
-using Kethane.Modules.Drill;
-using Kethane.Modules.Turbine;
-using Kethane.Utilities;
-using Kethane.Windows.Map;
-using UnityEngine;
 
-namespace Kethane.Vessels.Away
-{
+namespace Kethane.Vessels.Away;
+
 // What the work is made of: stores, and processes that use or fill them
 internal partial class AwayWork
 {
-	internal class Store
-	{
-		public string Name;
-		public double Start;
-		public double Amount;
-		public double Max;
-		// how fast its users and makers may run, from 0 to 1, when it is empty or full
-		public double EmptyLimit;
-		public double FullLimit = 1;
-		public double Net;
-		// puts the change in the game, and returns what really changed
-		public Func<double, double> Apply;
+    internal class Store
+    {
+        public string Name;
+        public double Start;
+        public double Amount;
+        public double Max;
+        // how fast its users and makers may run, from 0 to 1, when it is empty or full
+        public double EmptyLimit;
+        public double FullLimit = 1;
+        public double Net;
+        // puts the change in the game, and returns what really changed
+        public Func<double, double> Apply;
 
-		double Margin { get { return 1e-9 * Math.Max (1, Start); } }
-		public bool IsEmpty { get { return Amount <= Margin; } }
-		public bool IsFull { get { return Amount >= Max - Margin; } }
-	}
+        double Margin { get { return 1e-9 * Math.Max(1, Start); } }
+        public bool IsEmpty { get { return Amount <= Margin; } }
+        public bool IsFull { get { return Amount >= Max - Margin; } }
+    }
 
-	internal struct Flow
-	{
-		public Store Store;
-		// per second, negative for what is used
-		public double Rate;
-		// does not hold up the process: more than fits is lost
-		public bool Optional;
-	}
+    internal struct Flow
+    {
+        public Store Store;
+        // per second, negative for what is used
+        public double Rate;
+        // does not hold up the process: more than fits is lost
+        public bool Optional;
+    }
 
-	internal class Process
-	{
-		public readonly List<Flow> Flows = new List<Flow> ();
-		public bool NeedsSun;
-		public double Speed;
+    internal class Process
+    {
+        public readonly List<Flow> Flows = new List<Flow>();
+        public bool NeedsSun;
+        public double Speed;
 
-		public void Add (Store store, double rate, bool optional = false)
-		{
-			if (rate != 0) {
-				Flows.Add (new Flow { Store = store, Rate = rate, Optional = optional });
-			}
-		}
+        public void Add(Store store, double rate, bool optional = false)
+        {
+            if (rate != 0)
+            {
+                Flows.Add(new Flow { Store = store, Rate = rate, Optional = optional });
+            }
+        }
 
-		// the speed that all stores allow, leaving out one side of one of them
-		public double GetSpeed (bool sun, Store except, bool exceptFull)
-		{
-			double speed = NeedsSun && !sun ? 0 : 1;
-			for (int i = 0; i < Flows.Count; i++) {
-				var flow = Flows[i];
-				bool full = flow.Rate > 0;
-				if (flow.Optional || flow.Store == except && full == exceptFull) {
-					continue;
-				}
-				speed = Math.Min (speed, full ? flow.Store.FullLimit : flow.Store.EmptyLimit);
-			}
-			return speed;
-		}
-	}
-}
+        // the speed that all stores allow, leaving out one side of one of them
+        public double GetSpeed(bool sun, Store except, bool exceptFull)
+        {
+            double speed = NeedsSun && !sun ? 0 : 1;
+            for (int i = 0; i < Flows.Count; i++)
+            {
+                var flow = Flows[i];
+                bool full = flow.Rate > 0;
+                if (flow.Optional || flow.Store == except && full == exceptFull)
+                {
+                    continue;
+                }
+                speed = Math.Min(speed, full ? flow.Store.FullLimit : flow.Store.EmptyLimit);
+            }
+            return speed;
+        }
+    }
 }

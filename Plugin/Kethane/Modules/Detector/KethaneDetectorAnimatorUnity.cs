@@ -1,45 +1,44 @@
-﻿using Kethane.Utilities;
+using Kethane.Utilities;
 using UnityEngine;
 
-namespace Kethane.Modules.Detector
+namespace Kethane.Modules.Detector;
+
+public class KethaneDetectorAnimatorUnity : PartModule, IDetectorAnimator
 {
-    public class KethaneDetectorAnimatorUnity : PartModule, IDetectorAnimator
+    public bool IsDetecting { private get; set; }
+    public float PowerRatio { private get; set; }
+
+    [KSPField(isPersistant = false)]
+    public string DeployAnimation;
+
+    [KSPField(isPersistant = false)]
+    public string RunningAnimation;
+
+    private AnimationState[] deployStates;
+    private AnimationState[] runningStates;
+
+    public override void OnStart(PartModule.StartState state)
     {
-        public bool IsDetecting { private get; set; }
-        public float PowerRatio { private get; set; }
+        deployStates = this.part.SetUpAnimation(DeployAnimation);
+        runningStates = this.part.SetUpAnimation(RunningAnimation);
 
-        [KSPField(isPersistant = false)]
-        public string DeployAnimation;
-
-        [KSPField(isPersistant = false)]
-        public string RunningAnimation;
-
-        private AnimationState[] deployStates;
-        private AnimationState[] runningStates;
-
-        public override void OnStart(PartModule.StartState state)
+        foreach (var runningState in runningStates)
         {
-            deployStates = this.part.SetUpAnimation(DeployAnimation);
-            runningStates = this.part.SetUpAnimation(RunningAnimation);
+            runningState.wrapMode = WrapMode.Loop;
+        }
+    }
 
-            foreach (var runningState in runningStates)
-            {
-                runningState.wrapMode = WrapMode.Loop;
-            }
+    public override void OnUpdate()
+    {
+        foreach (var state in deployStates)
+        {
+            state.normalizedTime = Mathf.Clamp01(state.normalizedTime);
+            state.speed = IsDetecting ? PowerRatio : -1;
         }
 
-        public override void OnUpdate()
+        foreach (var state in runningStates)
         {
-            foreach (var state in deployStates)
-            {
-                state.normalizedTime = Mathf.Clamp01(state.normalizedTime);
-                state.speed = IsDetecting ? PowerRatio : -1;
-            }
-
-            foreach (var state in runningStates)
-            {
-                state.speed = IsDetecting ? PowerRatio : 0;
-            }
+            state.speed = IsDetecting ? PowerRatio : 0;
         }
     }
 }

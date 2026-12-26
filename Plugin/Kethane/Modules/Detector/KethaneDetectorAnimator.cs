@@ -1,71 +1,70 @@
-﻿using System;
+using System;
 using UnityEngine;
 
-namespace Kethane.Modules.Detector
+namespace Kethane.Modules.Detector;
+
+public class KethaneDetectorAnimator : PartModule, IDetectorAnimator
 {
-    public class KethaneDetectorAnimator : PartModule, IDetectorAnimator
+    [KSPField(isPersistant = false)]
+    public string BaseTransform;
+
+    [KSPField(isPersistant = false)]
+    public string HeadingTransform;
+
+    [KSPField(isPersistant = false)]
+    public string ElevationTransform;
+
+    public bool IsDetecting { get; set; }
+
+    public float PowerRatio { get; set; }
+
+    public override void OnUpdate()
     {
-        [KSPField(isPersistant = false)]
-        public string BaseTransform;
+        CelestialBody body = this.vessel.mainBody;
+        if (body == null)
+            return;
 
-        [KSPField(isPersistant = false)]
-        public string HeadingTransform;
+        var BaseT = this.part.FindModelTransform(BaseTransform);
 
-        [KSPField(isPersistant = false)]
-        public string ElevationTransform;
+        Vector3 bodyCoords = BaseT.InverseTransformPoint(body.transform.position);
+        Vector2 pos = cartesianToPolar(bodyCoords);
 
-        public bool IsDetecting { get; set; }
+        var alpha = (float)normalizeAngle(pos.x + 90);
+        var beta = (float)normalizeAngle(pos.y);
 
-        public float PowerRatio { get; set; }
+        Transform RotH = BaseT.Find(HeadingTransform);
+        Transform RotV = RotH.Find(ElevationTransform);
 
-        public override void OnUpdate()
+        if (Math.Abs(Mathf.DeltaAngle(RotH.localEulerAngles.y, beta)) > 90)
         {
-            CelestialBody body = this.vessel.mainBody;
-            if (body == null)
-                return;
-
-            var BaseT = this.part.FindModelTransform(BaseTransform);
-
-            Vector3 bodyCoords = BaseT.InverseTransformPoint(body.transform.position);
-            Vector2 pos = cartesianToPolar(bodyCoords);
-
-            var alpha = (float)normalizeAngle(pos.x + 90);
-            var beta = (float)normalizeAngle(pos.y);
-
-            Transform RotH = BaseT.Find(HeadingTransform);
-            Transform RotV = RotH.Find(ElevationTransform);
-
-            if (Math.Abs(Mathf.DeltaAngle(RotH.localEulerAngles.y, beta)) > 90)
-            {
-                beta += 180;
-                alpha = 360 - alpha;
-            }
-
-            var speed = Time.deltaTime * PowerRatio * 60;
-
-            RotH.localRotation = Quaternion.RotateTowards(RotH.localRotation, Quaternion.AngleAxis(beta, new Vector3(0, 1, 0)), speed);
-            RotV.localRotation = Quaternion.RotateTowards(RotV.localRotation, Quaternion.AngleAxis(alpha, new Vector3(1, 0, 0)), speed);
-
-            if (float.IsNaN(RotH.localRotation.w)) { RotH.localRotation = Quaternion.identity; }
-            if (float.IsNaN(RotV.localRotation.w)) { RotV.localRotation = Quaternion.identity; }
+            beta += 180;
+            alpha = 360 - alpha;
         }
 
-        private static double normalizeAngle(double a)
-        {
-            a = a % 360;
-            if (a < 0)
-                a += 360;
-            return a;
-        }
+        var speed = Time.deltaTime * PowerRatio * 60;
 
-        private static Vector2 cartesianToPolar(Vector3 point)
-        {
-            Vector2 polar = new Vector2();
-            polar.y = Mathf.Atan2(point.x, point.z);
-            float xzLen = new Vector2(point.x, point.z).magnitude;
-            polar.x = Mathf.Atan2(-point.y, xzLen);
-            polar *= Mathf.Rad2Deg;
-            return polar;
-        }
+        RotH.localRotation = Quaternion.RotateTowards(RotH.localRotation, Quaternion.AngleAxis(beta, new Vector3(0, 1, 0)), speed);
+        RotV.localRotation = Quaternion.RotateTowards(RotV.localRotation, Quaternion.AngleAxis(alpha, new Vector3(1, 0, 0)), speed);
+
+        if (float.IsNaN(RotH.localRotation.w)) { RotH.localRotation = Quaternion.identity; }
+        if (float.IsNaN(RotV.localRotation.w)) { RotV.localRotation = Quaternion.identity; }
+    }
+
+    private static double normalizeAngle(double a)
+    {
+        a = a % 360;
+        if (a < 0)
+            a += 360;
+        return a;
+    }
+
+    private static Vector2 cartesianToPolar(Vector3 point)
+    {
+        Vector2 polar = new Vector2();
+        polar.y = Mathf.Atan2(point.x, point.z);
+        float xzLen = new Vector2(point.x, point.z).magnitude;
+        polar.x = Mathf.Atan2(-point.y, xzLen);
+        polar *= Mathf.Rad2Deg;
+        return polar;
     }
 }

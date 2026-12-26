@@ -1,9 +1,6 @@
-﻿using GeodesicGrid;
+namespace Kethane;
 
-namespace Kethane
+public interface IResourceGenerator
 {
-    public interface IResourceGenerator
-    {
-        IBodyResources Load(CelestialBody body, ConfigNode node);
-    }
+    IBodyResources Load(CelestialBody body, ConfigNode node);
 }

@@ -1,356 +1,352 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
-using System.Text;
 using GeodesicGrid;
 using Kethane.Deposits;
 using Kethane.Utilities;
-using KSP.Localization;
 using KSP.UI.Screens;
 using UnityEngine;
 
-namespace Kethane.Windows.Map
+namespace Kethane.Windows.Map;
+
+[KSPAddon(KSPAddon.Startup.MainMenu, true)]
+public partial class MapOverlay : MonoBehaviour
 {
-    [KSPAddon(KSPAddon.Startup.MainMenu, true)]
-    public partial class MapOverlay : MonoBehaviour
+    public static MapOverlay Instance { get; private set; }
+    public static string SelectedResource { get; set; }
+    public static bool ShowOverlay { get; set; }
+
+    private CelestialBody body;
+    private Dictionary<CelestialBody, double> bodyRadii = new Dictionary<CelestialBody, double>();
+    private GUISkin skin;
+    private Cell? hoverCell;
+    private ResourceDefinition resource;
+    private Func<Cell, float> heightAt;
+    private BoundsMap bounds;
+    private OverlayRenderer overlayRenderer;
+
+    private static bool revealAll = false;
+
+    // the toolbar button is on; the window itself is only there in map view
+    private static bool enable_control_window = false;
+    private static bool hide_ui = false;
+    private static ApplicationLauncherButton button;
+    // only where there is a map to show the overlay on
+    private const ApplicationLauncher.AppScenes buttonScenes = ApplicationLauncher.AppScenes.MAPVIEW | ApplicationLauncher.AppScenes.TRACKSTATION;
+
+    private static readonly Color32 colorEmpty = Misc.Parse(SettingsManager.GetValue("ColorEmpty"), new Color32(128, 128, 128, 192));
+    private static readonly Color32 colorUnknown = Misc.Parse(SettingsManager.GetValue("ColorUnknown"), new Color32(0, 0, 0, 128));
+    private static readonly bool debugEnabled = Misc.Parse(SettingsManager.GetValue("Debug"), false);
+
+    static void button_OnTrue()
     {
-        public static MapOverlay Instance { get; private set; }
-        public static string SelectedResource { get; set; }
-        public static bool ShowOverlay { get; set; }
+        enable_control_window = true;
+    }
 
-        private CelestialBody body;
-        private Dictionary<CelestialBody, double> bodyRadii = new Dictionary<CelestialBody, double>();
-        private GUISkin skin;
-        private Cell? hoverCell;
-        private ResourceDefinition resource;
-        private Func<Cell, float> heightAt;
-        private BoundsMap bounds;
-        private OverlayRenderer overlayRenderer;
+    static void button_OnFalse()
+    {
+        enable_control_window = false;
+    }
 
-        private static bool revealAll = false;
+    void onHideUI()
+    {
+        hide_ui = true;
+    }
 
-        // the toolbar button is on; the window itself is only there in map view
-        private static bool enable_control_window = false;
-        private static bool hide_ui = false;
-        private static ApplicationLauncherButton button;
-        // only where there is a map to show the overlay on
-        private const ApplicationLauncher.AppScenes buttonScenes = ApplicationLauncher.AppScenes.MAPVIEW | ApplicationLauncher.AppScenes.TRACKSTATION;
+    void onShowUI()
+    {
+        hide_ui = false;
+    }
 
-        private static readonly Color32 colorEmpty = Misc.Parse(SettingsManager.GetValue("ColorEmpty"), new Color32(128, 128, 128, 192));
-        private static readonly Color32 colorUnknown = Misc.Parse(SettingsManager.GetValue("ColorUnknown"), new Color32(0, 0, 0, 128));
-        private static readonly bool debugEnabled = Misc.Parse(SettingsManager.GetValue("Debug"), false);
+    // Set when a detector (and not the player) switched the overlay on.
+    private static bool shownByScan = false;
 
-        static void button_OnTrue()
+    static MapOverlay()
+    {
+        // Like the stock resource map, the overlay always starts hidden.
+        SelectedResource = "Kethane";
+    }
+
+    // Show the overlay when a detector is activated
+    internal static bool AutoShow
+    {
+        get { return Misc.Parse(SettingsManager.GetValue("ShowMapWhenScanning"), true); }
+        set
         {
-            enable_control_window = true;
+            // the toggle also calls back when it is only synchronized
+            if (AutoShow != value) { SettingsManager.SetValue("ShowMapWhenScanning", value); }
         }
+    }
 
-        static void button_OnFalse()
+    internal static bool DebugEnabled { get { return debugEnabled; } }
+    internal static bool RevealAll { get { return revealAll; } }
+    internal static int ResourceCount { get { return KethaneController.ResourceDefinitions.Count(); } }
+
+    // needs a body and a resource, which are only there once the overlay was shown
+    internal bool HasBody { get { return body != null && resource != null && resource.Resource == SelectedResource && KethaneData.Current != null; } }
+    internal string BodyName { get { return body != null ? body.displayName.LocalizeRemoveGender() : Texts.Get("Map_None"); } }
+
+    // for the window: how much of the body in the map has been scanned, also
+    // when the overlay is hidden
+    internal static string GetScanProgress()
+    {
+        var body = MapView.MapCamera != null && MapView.MapCamera.target != null ? getTargetBody(MapView.MapCamera.target) : null;
+        var data = KethaneData.Current != null ? KethaneData.Current.GetBodyData(SelectedResource, body) : null;
+        if (data == null) { return Texts.Get("Map_NoData"); }
+
+        // 100% only when nothing is left to scan
+        var percent = Math.Floor(data.ScannedFraction * 1000) / 10;
+        return Texts.Format("Window_Scanned", body.displayName.LocalizeRemoveGender(), percent.ToString("F1"));
+    }
+
+    internal static void SelectNextResource(int step)
+    {
+        var defs = KethaneController.ResourceDefinitions.Select(d => d.Resource).ToList();
+        if (defs.Count == 0) { return; }
+        var index = Math.Max(0, defs.IndexOf(SelectedResource));
+        SelectedResource = defs[(index + step + defs.Count) % defs.Count];
+    }
+
+    // The player switched a detector of the active vessel on or off.
+    // The overlay follows, unless the player had already opened it.
+    internal static void OnScanningChanged(bool scanning)
+    {
+        if (scanning)
         {
-            enable_control_window = false;
-        }
-
-        void onHideUI()
-        {
-            hide_ui = true;
-        }
-
-        void onShowUI ()
-        {
-            hide_ui = false;
-        }
-
-        // Set when a detector (and not the player) switched the overlay on.
-        private static bool shownByScan = false;
-
-        static MapOverlay()
-        {
-            // Like the stock resource map, the overlay always starts hidden.
-            SelectedResource = "Kethane";
-        }
-
-        // Show the overlay when a detector is activated
-        internal static bool AutoShow
-        {
-            get { return Misc.Parse(SettingsManager.GetValue("ShowMapWhenScanning"), true); }
-            set
+            if (AutoShow && !ShowOverlay)
             {
-                // the toggle also calls back when it is only synchronized
-                if (AutoShow != value) { SettingsManager.SetValue("ShowMapWhenScanning", value); }
+                ShowOverlay = true;
+                shownByScan = true;
             }
         }
-
-        internal static bool DebugEnabled { get { return debugEnabled; } }
-        internal static bool RevealAll { get { return revealAll; } }
-        internal static int ResourceCount { get { return KethaneController.ResourceDefinitions.Count(); } }
-
-        // needs a body and a resource, which are only there once the overlay was shown
-        internal bool HasBody { get { return body != null && resource != null && resource.Resource == SelectedResource && KethaneData.Current != null; } }
-        internal string BodyName { get { return body != null ? body.displayName.LocalizeRemoveGender() : Texts.Get("Map_None"); } }
-
-        // for the window: how much of the body in the map has been scanned, also
-        // when the overlay is hidden
-        internal static string GetScanProgress()
+        else if (shownByScan)
         {
-            var body = MapView.MapCamera != null && MapView.MapCamera.target != null ? getTargetBody(MapView.MapCamera.target) : null;
-            var data = KethaneData.Current != null ? KethaneData.Current.GetBodyData(SelectedResource, body) : null;
-            if (data == null) { return Texts.Get("Map_NoData"); }
-
-            // 100% only when nothing is left to scan
-            var percent = Math.Floor(data.ScannedFraction * 1000) / 10;
-            return Texts.Format("Window_Scanned", body.displayName.LocalizeRemoveGender(), percent.ToString("F1"));
+            ShowOverlay = false;
+            shownByScan = false;
         }
+    }
 
-        internal static void SelectNextResource(int step)
+    public static Cell GetCellUnder(CelestialBody body, Vector3 worldPosition)
+    {
+        return Cell.Containing(body.transform.InverseTransformPoint(worldPosition), KethaneData.GridLevel);
+    }
+
+    public static Cell GetCellUnder(CelestialBody body, double latitude, double longitude)
+    {
+        return Cell.Containing(body.GetRelSurfaceNVector(latitude, longitude), KethaneData.GridLevel);
+    }
+
+    public void Awake()
+    {
+        enabled = true;
+    }
+
+    public void Start()
+    {
+        GameObject.DontDestroyOnLoad(this);
+
+        GameEvents.onGUIApplicationLauncherReady.Add(OnGUIAppLauncherReady);
+        GameEvents.onGameSceneLoadRequested.Add(OnGameSceneLoadRequested);
+        if (ApplicationLauncher.Ready) { OnGUIAppLauncherReady(); }
+        GameEvents.onHideUI.Add(onHideUI);
+        GameEvents.onShowUI.Add(onShowUI);
+
+        Instance = this;
+
+        overlayRenderer = gameObject.AddComponent<OverlayRenderer>();
+        overlayRenderer.SetGridLevel(KethaneData.GridLevel);
+
+        var node = ConfigNode.Load(KSPUtil.ApplicationRootPath + "GameData/Kethane/Grid.cfg");
+        if (node == null) { return; }
+        foreach (var body in FlightGlobals.Bodies)
         {
-            var defs = KethaneController.ResourceDefinitions.Select(d => d.Resource).ToList();
-            if (defs.Count == 0) { return; }
-            var index = Math.Max(0, defs.IndexOf(SelectedResource));
-            SelectedResource = defs[(index + step + defs.Count) % defs.Count];
+            var radius = Misc.Parse(node.GetValue(body.name), 0.0);
+            if (radius > 0) { bodyRadii[body] = radius; }
         }
+    }
 
-        // The player switched a detector of the active vessel on or off.
-        // The overlay follows, unless the player had already opened it.
-        internal static void OnScanningChanged(bool scanning)
+    public void OnDestroy()
+    {
+        SettingsManager.Save();
+
+        MapWindow.Close();
+        if (button != null && ApplicationLauncher.Instance != null)
         {
-            if (scanning)
-            {
-                if (AutoShow && !ShowOverlay)
-                {
-                    ShowOverlay = true;
-                    shownByScan = true;
-                }
-            }
-            else if (shownByScan)
-            {
-                ShowOverlay = false;
-                shownByScan = false;
-            }
+            ApplicationLauncher.Instance.RemoveModApplication(button);
         }
+        button = null;
 
-        public static Cell GetCellUnder(CelestialBody body, Vector3 worldPosition)
+        GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
+        GameEvents.onGUIApplicationLauncherReady.Remove(OnGUIAppLauncherReady);
+        GameEvents.onHideUI.Remove(onHideUI);
+        GameEvents.onShowUI.Remove(onShowUI);
+        Instance = null;
+    }
+
+    void OnGUIAppLauncherReady()
+    {
+        if (!ApplicationLauncher.Ready) { return; }
+        if (button == null)
         {
-            return Cell.Containing(body.transform.InverseTransformPoint(worldPosition), KethaneData.GridLevel);
+            var tex = GameDatabase.Instance.GetTexture("Kethane/toolbar", false);
+            button = ApplicationLauncher.Instance.AddModApplication(button_OnTrue, button_OnFalse, null, null, null, null, buttonScenes, tex);
         }
-
-        public static Cell GetCellUnder(CelestialBody body, double latitude, double longitude)
+        else
         {
-            return Cell.Containing(body.GetRelSurfaceNVector(latitude, longitude), KethaneData.GridLevel);
+            // When the toolbar moves between the top and the bottom of the
+            // screen (main menu to space center, for example), KSP rebuilds
+            // it and shows every button again, also the hidden ones, while
+            // it still thinks they are hidden. Show it officially first,
+            // so that hiding it really does something.
+            button.VisibleInScenes = ApplicationLauncher.AppScenes.ALWAYS;
+            button.VisibleInScenes = buttonScenes;
         }
+    }
 
-        public void Awake()
+    // Every scene starts with the window closed and the button off.
+    void OnGameSceneLoadRequested(GameScenes scene)
+    {
+        MapWindow.Close();
+        enable_control_window = false;
+        if (button != null) { button.SetFalse(false); }
+        hoverCell = null;
+        if (scene == GameScenes.MAINMENU)
         {
-            enabled = true;
+            ShowOverlay = false;
+            shownByScan = false;
+            revealAll = false;
         }
+    }
 
-        public void Start()
+    // Escape closed the window: switch the button off too
+    static void onWindowClosedByGame()
+    {
+        enable_control_window = false;
+        if (button != null) { button.SetFalse(false); }
+    }
+
+    private void updateWindow()
+    {
+        var isMap = (HighLogic.LoadedScene == GameScenes.FLIGHT || HighLogic.LoadedScene == GameScenes.TRACKSTATION)
+            && MapView.MapIsEnabled && MapView.MapCamera != null;
+        if (enable_control_window && isMap)
         {
-            GameObject.DontDestroyOnLoad(this);
-
-            GameEvents.onGUIApplicationLauncherReady.Add(OnGUIAppLauncherReady);
-            GameEvents.onGameSceneLoadRequested.Add(OnGameSceneLoadRequested);
-            if (ApplicationLauncher.Ready) { OnGUIAppLauncherReady(); }
-            GameEvents.onHideUI.Add (onHideUI);
-            GameEvents.onShowUI.Add (onShowUI);
-
-            Instance = this;
-
-            overlayRenderer = gameObject.AddComponent<OverlayRenderer>();
-            overlayRenderer.SetGridLevel(KethaneData.GridLevel);
-
-            var node = ConfigNode.Load(KSPUtil.ApplicationRootPath + "GameData/Kethane/Grid.cfg");
-            if (node == null) { return; }
-            foreach (var body in FlightGlobals.Bodies)
-            {
-                var radius = Misc.Parse(node.GetValue(body.name), 0.0);
-                if (radius > 0) { bodyRadii[body] = radius; }
-            }
+            MapWindow.Open(this, onWindowClosedByGame);
+            MapWindow.SetVisible(!hide_ui);
+            MapWindow.Update();
         }
-
-        public void OnDestroy()
+        else
         {
-            SettingsManager.Save();
-
             MapWindow.Close();
-            if (button != null && ApplicationLauncher.Instance != null)
-            {
-                ApplicationLauncher.Instance.RemoveModApplication(button);
-            }
-            button = null;
+        }
+    }
 
-            GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
-            GameEvents.onGUIApplicationLauncherReady.Remove(OnGUIAppLauncherReady);
-            GameEvents.onHideUI.Remove (onHideUI);
-            GameEvents.onShowUI.Remove (onShowUI);
-            Instance = null;
+    public void ClearBody()
+    {
+        body = null;
+    }
+
+    public void Update()
+    {
+        updateWindow();
+        hoverCell = null;
+
+        // switched off by hand: the next scan may show it again
+        if (!ShowOverlay) { shownByScan = false; }
+
+        if (HighLogic.LoadedScene != GameScenes.FLIGHT && HighLogic.LoadedScene != GameScenes.TRACKSTATION)
+        {
+            overlayRenderer.IsVisible = false;
+            return;
         }
 
-        void OnGUIAppLauncherReady()
+        if (!MapView.MapIsEnabled || !ShowOverlay || MapView.MapCamera == null || KethaneData.Current == null)
         {
-            if (!ApplicationLauncher.Ready) { return; }
-            if (button == null)
-            {
-                var tex = GameDatabase.Instance.GetTexture("Kethane/toolbar", false);
-                button = ApplicationLauncher.Instance.AddModApplication(button_OnTrue, button_OnFalse, null, null, null, null, buttonScenes, tex);
-            }
-            else
-            {
-                // When the toolbar moves between the top and the bottom of the
-                // screen (main menu to space center, for example), KSP rebuilds
-                // it and shows every button again, also the hidden ones, while
-                // it still thinks they are hidden. Show it officially first,
-                // so that hiding it really does something.
-                button.VisibleInScenes = ApplicationLauncher.AppScenes.ALWAYS;
-                button.VisibleInScenes = buttonScenes;
-            }
+            overlayRenderer.IsVisible = false;
+            return;
         }
 
-        // Every scene starts with the window closed and the button off.
-        void OnGameSceneLoadRequested(GameScenes scene)
+        // deposits may have changed (drilling, replenishing) while it was hidden
+        var justShown = !overlayRenderer.IsVisible;
+        overlayRenderer.IsVisible = true;
+
+        var target = MapView.MapCamera.target;
+
+        var newBody = getTargetBody(target);
+        var bodyChanged = (newBody != null) && (newBody != body);
+        if (bodyChanged)
         {
-            MapWindow.Close();
-            enable_control_window = false;
-            if (button != null) { button.SetFalse(false); }
-            hoverCell = null;
-            if (scene == GameScenes.MAINMENU)
-            {
-                ShowOverlay = false;
-                shownByScan = false;
-                revealAll = false;
-            }
+            body = newBody;
+
+            heightAt = getHeightRatioMap();
+            bounds = new BoundsMap(heightAt, KethaneData.GridLevel);
+
+            overlayRenderer.SetHeightMap(heightAt);
+
+            var radius = bodyRadii.ContainsKey(body) ? bodyRadii[body] : 1.025;
+            overlayRenderer.SetRadiusMultiplier((float)radius);
+            overlayRenderer.SetTarget(body.MapObject.transform);
         }
 
-        // Escape closed the window: switch the button off too
-        static void onWindowClosedByGame()
+        if (bodyChanged || resource == null || resource.Resource != SelectedResource)
         {
-            enable_control_window = false;
-            if (button != null) { button.SetFalse(false); }
-        }
-
-        private void updateWindow()
-        {
-            var isMap = (HighLogic.LoadedScene == GameScenes.FLIGHT || HighLogic.LoadedScene == GameScenes.TRACKSTATION)
-                && MapView.MapIsEnabled && MapView.MapCamera != null;
-            if (enable_control_window && isMap)
-            {
-                MapWindow.Open(this, onWindowClosedByGame);
-                MapWindow.SetVisible(!hide_ui);
-                MapWindow.Update();
-            }
-            else
-            {
-                MapWindow.Close();
-            }
-        }
-
-		public void ClearBody ()
-		{
-			body = null;
-		}
-
-        public void Update()
-        {
-            updateWindow();
-            hoverCell = null;
-
-            // switched off by hand: the next scan may show it again
-            if (!ShowOverlay) { shownByScan = false; }
-
-            if (HighLogic.LoadedScene != GameScenes.FLIGHT && HighLogic.LoadedScene != GameScenes.TRACKSTATION)
+            // fall back to the first resource if the selected one is not
+            // defined (e.g. Kethane itself was patched out)
+            var definitions = KethaneController.ResourceDefinitions;
+            resource = definitions.FirstOrDefault(r => r.Resource == SelectedResource) ?? definitions.FirstOrDefault();
+            if (resource == null)
             {
                 overlayRenderer.IsVisible = false;
                 return;
             }
-
-            if (!MapView.MapIsEnabled || !ShowOverlay || MapView.MapCamera == null || KethaneData.Current == null)
-            {
-                overlayRenderer.IsVisible = false;
-                return;
-            }
-
-            // deposits may have changed (drilling, replenishing) while it was hidden
-            var justShown = !overlayRenderer.IsVisible;
-            overlayRenderer.IsVisible = true;
-
-            var target = MapView.MapCamera.target;
-
-            var newBody = getTargetBody(target);
-            var bodyChanged = (newBody != null) && (newBody != body);
-            if (bodyChanged)
-            {
-                body = newBody;
-
-                heightAt = getHeightRatioMap();
-                bounds = new BoundsMap(heightAt, KethaneData.GridLevel);
-
-                overlayRenderer.SetHeightMap(heightAt);
-
-                var radius = bodyRadii.ContainsKey(body) ? bodyRadii[body] : 1.025;
-                overlayRenderer.SetRadiusMultiplier((float)radius);
-                overlayRenderer.SetTarget(body.MapObject.transform);
-            }
-
-            if (bodyChanged || resource == null || resource.Resource != SelectedResource)
-            {
-                // fall back to the first resource if the selected one is not
-                // defined (e.g. Kethane itself was patched out)
-                var definitions = KethaneController.ResourceDefinitions;
-                resource = definitions.FirstOrDefault(r => r.Resource == SelectedResource) ?? definitions.FirstOrDefault();
-                if (resource == null)
-                {
-                    overlayRenderer.IsVisible = false;
-                    return;
-                }
-                SelectedResource = resource.Resource;
-                refreshCellColors();
-            }
-            else if (justShown)
-            {
-                refreshCellColors();
-            }
-
-            // no tooltip for what is behind a window, or in free camera, where
-            // the mouse is hidden in the middle of the screen
-            if (CameraMouseLook.MouseLocked || StockUI.IsPointerOver()) { return; }
-
-            var ray = PlanetariumCamera.Camera.ScreenPointToRay(Input.mousePosition);
-            hoverCell = Cell.Raycast(ray, KethaneData.GridLevel, bounds, heightAt, gameObject.transform);
+            SelectedResource = resource.Resource;
+            refreshCellColors();
         }
-
-        private static CelestialBody getTargetBody(MapObject target)
+        else if (justShown)
         {
-            if (target.type == MapObject.ObjectType.CelestialBody)
-            {
-                return target.celestialBody;
-            }
-            else if (target.type == MapObject.ObjectType.ManeuverNode)
-            {
-                return target.maneuverNode.patch.referenceBody;
-            }
-            else if (target.type == MapObject.ObjectType.Vessel)
-            {
-                return target.vessel.mainBody;
-            }
-
-            return null;
+            refreshCellColors();
         }
 
-        private Func<Cell, float> getHeightRatioMap()
+        // no tooltip for what is behind a window, or in free camera, where
+        // the mouse is hidden in the middle of the screen
+        if (CameraMouseLook.MouseLocked || StockUI.IsPointerOver()) { return; }
+
+        var ray = PlanetariumCamera.Camera.ScreenPointToRay(Input.mousePosition);
+        hoverCell = Cell.Raycast(ray, KethaneData.GridLevel, bounds, heightAt, gameObject.transform);
+    }
+
+    private static CelestialBody getTargetBody(MapObject target)
+    {
+        if (target.type == MapObject.ObjectType.CelestialBody)
         {
-            Func<Cell, float> heightRatioAt;
-
-            try
-            {
-                var bodyTerrain = TerrainData.ForBody(body);
-                heightRatioAt = c => Math.Max(1, bodyTerrain.GetHeightRatio(c));
-            }
-            catch (ArgumentException)
-            {
-                heightRatioAt = c => 1;
-            }
-
-            return heightRatioAt;
+            return target.celestialBody;
         }
+        else if (target.type == MapObject.ObjectType.ManeuverNode)
+        {
+            return target.maneuverNode.patch.referenceBody;
+        }
+        else if (target.type == MapObject.ObjectType.Vessel)
+        {
+            return target.vessel.mainBody;
+        }
+
+        return null;
+    }
+
+    private Func<Cell, float> getHeightRatioMap()
+    {
+        Func<Cell, float> heightRatioAt;
+
+        try
+        {
+            var bodyTerrain = TerrainData.ForBody(body);
+            heightRatioAt = c => Math.Max(1, bodyTerrain.GetHeightRatio(c));
+        }
+        catch (ArgumentException)
+        {
+            heightRatioAt = c => 1;
+        }
+
+        return heightRatioAt;
     }
 }
