@@ -2,12 +2,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Kethane.Vessels.Away;
 using Kethane.Utilities;
 using Kethane.Vessels.Scanning;
 
 namespace Kethane.Modules.Converter
 {
-    public class KethaneConverter : PartModule, IResourceConsumer
+    public partial class KethaneConverter : PartModule, IResourceConsumer
     {
         private struct ResourceRate
         {
@@ -68,36 +69,6 @@ namespace Kethane.Modules.Converter
         public Dictionary<string, double> ResourceActivity
         {
             get { return new Dictionary<string, double>(resourceActivity); }
-        }
-
-        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Converter_Activate", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
-        public void ActivateConverter()
-        {
-            IsEnabled = true;
-        }
-
-        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Converter_Deactivate", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
-        public void DeactivateConverter()
-        {
-            IsEnabled = false;
-        }
-
-        [KSPAction("#autoLOC_Kethane_Converter_Activate")]
-        public void ActivateConverterAction(KSPActionParam param)
-        {
-            ActivateConverter();
-        }
-
-        [KSPAction("#autoLOC_Kethane_Converter_Deactivate")]
-        public void DeactivateConverterAction(KSPActionParam param)
-        {
-            DeactivateConverter();
-        }
-
-        [KSPAction("#autoLOC_Kethane_Converter_Toggle")]
-        public void ToggleConverterAction(KSPActionParam param)
-        {
-            IsEnabled = !IsEnabled;
         }
 
         public override string GetModuleDisplayName()

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Kethane.Modules.Detector
 {
-    public class KethaneDetector : PartModule, IResourceConsumer
+    public partial class KethaneDetector : PartModule, IResourceConsumer
     {
         private const string groupName = "KethaneDetector";
         private const string groupTitle = "#autoLOC_Kethane_Detector_Group";
@@ -43,12 +43,6 @@ namespace Kethane.Modules.Detector
 
         private float nextWidthUpdate;
 
-        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_Activate", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
-        public void EnableDetection()
-        {
-            SetDetecting(true);
-        }
-
         private void SetDetecting(bool detecting)
         {
             IsDetecting = detecting;
@@ -59,42 +53,6 @@ namespace Kethane.Modules.Detector
 			if (vessel != null && vessel == FlightGlobals.ActiveVessel) {
 				MapOverlay.OnScanningChanged(vessel.FindPartModulesImplementing<KethaneDetector>().Any(d => d.IsDetecting));
 			}
-        }
-
-        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_Deactivate", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
-        public void DisableDetection()
-        {
-            SetDetecting(false);
-        }
-
-        [KSPAction("#autoLOC_Kethane_Detector_Activate")]
-        public void EnableDetectionAction(KSPActionParam param)
-        {
-            EnableDetection();
-        }
-
-        [KSPAction("#autoLOC_Kethane_Detector_Deactivate")]
-        public void DisableDetectionAction(KSPActionParam param)
-        {
-            DisableDetection();
-        }
-
-        [KSPAction("#autoLOC_Kethane_Detector_Toggle")]
-        public void ToggleDetectionAction(KSPActionParam param)
-        {
-            SetDetecting(!IsDetecting);
-        }
-
-        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_EnableTone", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
-        public void EnableSounds()
-        {
-            ScanningSound = true;
-        }
-
-        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Detector_DisableTone", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
-        public void DisableSounds()
-        {
-            ScanningSound = false;
         }
 
         [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_Status", groupName = groupName, groupDisplayName = groupTitle)]

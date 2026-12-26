@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Kethane.Modules.Particles;
+using Kethane.Vessels.Away;
 using Kethane.Utilities;
 using Kethane.Vessels.Scanning;
 using UnityEngine;
 
 namespace Kethane.Modules.Turbine
 {
-    public class KethaneGenerator : PartModule, IResourceConsumer
+    public partial class KethaneGenerator : PartModule, IResourceConsumer
     {
         private const string groupName = "KethaneGenerator";
         private const string groupTitle = "#autoLOC_Kethane_Generator_Group";
@@ -49,30 +50,6 @@ namespace Kethane.Modules.Turbine
         private TimedMovingAverage output = new TimedMovingAverage(3);
         private TimedMovingAverage fanSpeed = new TimedMovingAverage(1);
         private Func<double, double> logistic = x => (1 / (Math.Exp(15 * x - 10.5) + 1));
-
-        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Generator_Enable", active = true, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
-        public void Enable()
-        {
-            Enabled = true;
-        }
-
-        [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Generator_Disable", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
-        public void Disable()
-        {
-            Enabled = false;
-        }
-
-        [KSPAction("#autoLOC_Kethane_Generator_Enable")]
-        public void EnableAction(KSPActionParam param) { Enable(); }
-
-        [KSPAction("#autoLOC_Kethane_Generator_Disable")]
-        public void DisableAction(KSPActionParam param) { Disable(); }
-
-        [KSPAction("#autoLOC_Kethane_Generator_Toggle")]
-        public void ToggleAction(KSPActionParam param)
-        {
-            Enabled = !Enabled;
-        }
 
         public override void OnStart(PartModule.StartState state)
         {
