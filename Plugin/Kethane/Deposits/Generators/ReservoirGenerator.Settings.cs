@@ -19,6 +19,7 @@ internal partial class ReservoirGenerator
         // also hills, but no mountains
         Lowland,
         Mountains,
+        // no coasts and lakes
         Sea,
         // only the land there
         Poles,

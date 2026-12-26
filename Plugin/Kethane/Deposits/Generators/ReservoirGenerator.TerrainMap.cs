@@ -20,11 +20,14 @@ internal partial class ReservoirGenerator
         private const double Pole = 65;
         // rise per metre: a small moon may have no flat land at all
         private const double FlatSlope = 0.05;
+        // cells: a lake has no seabed field
+        private const int SmallestSea = 60;
 
         private readonly double[] heights;
         // between the highest and lowest point in and around the cell
         private readonly double[] relief;
         private readonly bool ocean;
+        private readonly HashSet<uint> sea = new HashSet<uint>();
         private readonly double flat;
         private readonly double hilly;
         private readonly double steep;
@@ -50,6 +53,8 @@ internal partial class ReservoirGenerator
                 relief[cell.Index] = (rough[cell.Index] + cell.GetNeighbors(KethaneData.GridLevel).Average(c => rough[c.Index])) / 2;
             }
 
+            if (ocean) { findSeas(cells, heightAt); }
+
             var land = cells.Where(c => !IsSea(c)).Select(c => relief[c.Index]).OrderBy(r => r).ToList();
             if (land.Count == 0) { return; }
             flat = land[(int)(land.Count * 0.45)];
@@ -58,6 +63,27 @@ internal partial class ReservoirGenerator
             // across the cell and its neighbours
             var width = 4 * Math.Sqrt(4 * Math.PI / cells.Count / 2 / Math.Sqrt(3)) * radius;
             flattest = FlatSlope * width;
+        }
+
+        private void findSeas(List<Cell> cells, Func<Vector3, double> heightAt)
+        {
+            // Also water on the edges and corners: a coast or the rim of a
+            // crater often lies between the middles of two cells.
+            var open = new HashSet<uint>(cells.Where(c => IsSea(c)
+                && c.GetNeighbors(HeightLevel).All(IsSea)
+                && c.GetVertices(KethaneData.GridLevel).All(p => heightAt(p) < 0)).Select(c => c.Index));
+
+            var visited = new HashSet<uint>();
+            foreach (var start in cells.Where(c => open.Contains(c.Index)))
+            {
+                if (!visited.Add(start.Index)) { continue; }
+                var water = new List<Cell> { start };
+                for (int i = 0; i < water.Count; i++)
+                {
+                    water.AddRange(water[i].GetNeighbors(KethaneData.GridLevel).Where(c => open.Contains(c.Index) && visited.Add(c.Index)).ToList());
+                }
+                if (water.Count >= SmallestSea) { sea.UnionWith(water.Select(c => c.Index)); }
+            }
         }
 
         public bool IsSea(Cell cell)
@@ -84,7 +110,7 @@ internal partial class ReservoirGenerator
             switch (terrain)
             {
                 case Terrain.Any: return true;
-                case Terrain.Sea: return IsSea(cell);
+                case Terrain.Sea: return sea.Contains(cell.Index);
                 case Terrain.Poles: return !IsSea(cell) && isPolar(cell);
             }
 
