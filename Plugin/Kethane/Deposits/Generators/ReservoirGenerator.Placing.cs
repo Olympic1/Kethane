@@ -16,17 +16,23 @@ internal partial class ReservoirGenerator
         var fields = new List<KethaneField>();
         // the cells of the fields, and those next to them
         var taken = new HashSet<uint>();
-        var places = settings.Types.ToDictionary(t => t, t => Cell.AtLevel(KethaneData.GridLevel).Where(c => map.Suits(c, t.Terrain)).ToList());
+        var places = settings.Types.Where(t => t.Weight > 0).ToDictionary(t => t, t => Cell.AtLevel(KethaneData.GridLevel).Where(c => map.Suits(c, t.Terrain)).ToList());
+        var room = places.ToDictionary(p => p.Key, p => getRoom(p.Key, p.Value.Count));
+        var types = room.Keys.Where(t => room[t] > 0).ToList();
 
         var count = random.Next(settings.MinFields, Math.Max(settings.MinFields, settings.MaxFields) + 1);
-        // small or full bodies may have no room for all of them
-        for (int tries = 0; fields.Count < count && tries < count * 30; tries++)
+        // those with the fewest places choose first
+        foreach (var type in divide(room, count, random).OrderBy(t => places[t].Count))
         {
-            var type = pickType(settings.Types.Where(t => places[t].Count > 0), random);
-            if (type == null) { break; }
-
             var field = place(type, places[type], fields, map, taken, random);
-            if (field != null) { fields.Add(field); }
+            // no room left: another kind instead
+            foreach (var other in types.Where(t => t != type).OrderBy(t => random.Next()))
+            {
+                if (field != null) { break; }
+                field = place(other, places[other], fields, map, taken, random);
+            }
+            if (field == null) { break; }
+            fields.Add(field);
         }
 
         // every field on a body has its own name
@@ -38,16 +44,26 @@ internal partial class ReservoirGenerator
     // as many as there are names in the English localization
     internal const int NameCount = 48;
 
-    private static FieldType pickType(IEnumerable<FieldType> types, System.Random random)
+    // Follows the weights closely, so that no kind is missing by chance.
+    private static List<FieldType> divide(Dictionary<FieldType, int> room, int count, System.Random random)
     {
-        var list = types.Where(t => t.Weight > 0).ToList();
-        var pick = random.NextDouble() * list.Sum(t => t.Weight);
-        foreach (var type in list)
+        var list = new List<FieldType>();
+        while (list.Count < count)
         {
-            pick -= type.Weight;
-            if (pick < 0) { return type; }
+            var next = room.Where(p => list.Count(t => t == p.Key) < p.Value)
+                .OrderByDescending(p => p.Key.Weight / (list.Count(t => t == p.Key) + random.Range(0.3, 0.7)))
+                .Select(p => p.Key).FirstOrDefault();
+            if (next == null) { break; }
+            list.Add(next);
         }
-        return list.LastOrDefault();
+        return list;
+    }
+
+    // How many fields of a type fit in its terrain, with space in between.
+    private static int getRoom(FieldType type, int places)
+    {
+        var fields = places / getSize((type.MinRadius + type.MaxRadius) / 2);
+        return fields < 1 ? 0 : Math.Max(1, (int)(fields / 3));
     }
 
     // the cells in a circle
