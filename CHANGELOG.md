@@ -155,6 +155,7 @@ By Olympic1, 2026. For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 - A missing tutorials folder no longer causes an error at startup.
 - Warnings about a wrong installation or incompatible mods appear in the middle of the screen.
 - Fewer needless messages in the log.
+- The search and the advanced filters of the editor no longer show the old KE-X130 drill and KE-TM30 tank, which are only there for old saves and craft files.
 
 ### For modders and developers
 
