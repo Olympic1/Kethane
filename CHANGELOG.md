@@ -11,6 +11,16 @@ Changes that matter to players come first; changes for modders and developers ar
 
 ### Changed
 
+- The tanks now unlock from small to large, along with the equipment that needs them. In a career a tank may be locked, or have to be bought again.
+
+  | Tank | Tech node | Together with |
+  |---|---|---|
+  | KE-TE15 | miniaturization → spaceExploration | Kerbal Blender |
+  | KE-TM30 | advRocketry → specializedConstruction | KE-X130 drill |
+  | KE-TL10 | fuelSystems → advFuelSystems | KE-C090 converter |
+  | KE-TL20 | fuelSystems → advMetalworks | KE-X270 drill |
+  | KE-TL40 | advFuelSystems → largeVolumeContainment | |
+  | KE-TL80 | largeVolumeContainment → advScienceTech | KE-C190 converter |
 - The KE-J65 turbine unlocks earlier: aerospaceTech → hypersonicFlight, together with the stock Whiplash. In a career it may have to be bought again.
 - **KE-J65 turbine:** the air intake takes more at higher speed, like the stock intakes. The engine no longer cuts out at high speed, and can start again without slowing down first. It still works without oxygen, but no longer under water.
 - **KE-C190 converter:** air no longer cools it about 100 times too much. It makes rocket fuel at about 54% of its full speed on Duna, as in space, and 80% at sea level on Laythe (both were 100%). At sea level on Kerbin it still runs at almost full speed.
