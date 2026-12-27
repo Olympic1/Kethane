@@ -28,13 +28,15 @@ public partial class KethaneField
 
     public string Name
     {
-        get
-        {
-            var names = Texts.Get("Field_Names").Split(',');
-            var name = names[NameIndex % names.Length].Trim();
-            var round = NameIndex / names.Length;
-            return round == 0 ? name : name + " " + (round + 1);
-        }
+        get { return GetName(NameIndex); }
+    }
+
+    internal static string GetName(int index)
+    {
+        var names = Texts.Get("Field_Names").Split(',');
+        var name = names[index % names.Length].Trim();
+        var round = index / names.Length;
+        return round == 0 ? name : name + " " + (round + 1);
     }
 
     // as many as there are names in the English localization

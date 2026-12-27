@@ -55,6 +55,12 @@ public class StoryPage
         return (styles.Count == 0 || styles.Contains(KethaneParameters.CurrentStyle)) && conditions.All(c => c.IsMet(logbook));
     }
 
+    // with who wrote it
+    public string GetSignedText()
+    {
+        return Author != null ? Text + "\n\n<i>" + Author + "</i>" : Text;
+    }
+
     // Where it happened: the last condition that has a place.
     internal StoryFact GetPlace(Logbook logbook)
     {

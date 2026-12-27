@@ -65,8 +65,10 @@ internal static class MapWindow
             rows.Add(new DialogGUIButton(() => Texts.Get(MapOverlay.RevealAll ? "Window_ExportAll" : "Window_ExportScanned"), MapOverlay.Export, () => KethaneData.Current != null, Width - 20, 30, false, HighLogic.UISkin.button));
         }
 
-        // dismisses the window, which ends in onClosedByGame below
         rows.Add(new DialogGUISpace(6));
+        rows.Add(new DialogGUIButton(Texts.Get("Logbook_Title"), LogbookWindow.Open, LogbookWindow.HasPages, Width - 20, 30, false, HighLogic.UISkin.button));
+
+        // dismisses the window, which ends in onClosedByGame below
         rows.Add(new DialogGUIButton(Texts.Get("Window_Close"), () => { }, Width - 20, 30, true, HighLogic.UISkin.button));
 
         // KSP moves the window to the position given here once its size is

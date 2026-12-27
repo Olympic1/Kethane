@@ -24,9 +24,17 @@ public class KethaneParameters : GameParameters.CustomParameterNode
         set { Style = styles.FirstOrDefault(s => getName(s) == value); }
     }
 
+    [GameParameters.CustomParameterUI("#autoLOC_Kethane_Settings_Messages", toolTip = "#autoLOC_Kethane_Settings_Messages_Info", autoPersistance = false)]
+    public bool LogbookMessages = true;
+
     public static PlayStyle CurrentStyle
     {
         get { return current != null ? current.Style : PlayStyle.Standard; }
+    }
+
+    public static bool HasLogbookMessages
+    {
+        get { return current == null || current.LogbookMessages; }
     }
 
     private static KethaneParameters current
@@ -55,11 +63,13 @@ public class KethaneParameters : GameParameters.CustomParameterNode
     {
         PlayStyle style;
         Style = Enum.TryParse(node.GetValue("Style"), out style) ? style : PlayStyle.Standard;
+        LogbookMessages = Misc.Parse(node.GetValue("LogbookMessages"), true);
     }
 
     public override void OnSave(ConfigNode node)
     {
         node.AddValue("Style", Style.ToString());
+        node.AddValue("LogbookMessages", LogbookMessages);
     }
 
     private static string getName(PlayStyle style)

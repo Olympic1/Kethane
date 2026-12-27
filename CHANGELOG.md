@@ -23,6 +23,7 @@ Changes that matter to players come first; changes for modders and developers ar
   - Simple: scan, find and drill, without pressure or drill modes.
   - Standard: the default, also for existing games.
   - Realistic: a field that you empty at maximum dies for good. You get a warning first, and it never happens while you are away. In the other play styles such a field still grows, but it is dead again once you return to Realistic.
+- **Logbook:** a small team of Kerbals writes about what you find. A new page comes as a message, which you can switch off in the difficulty settings. The new "Logbook" button in the Kethane window of the map shows all pages that you have found. What you did before in an existing game also counts.
 
 ### Changed
 
@@ -68,6 +69,7 @@ Changes that matter to players come first; changes for modders and developers ar
 
 - `ReservoirGenerator` is a new generator with a `FieldType` node for each kind of field. A `Body` node can change the kinds for one planet or moon, or add its own. Kethane uses it instead of `LegacyResourceGenerator`, which still works; patches for the generator of Kethane need an update.
 - `RecoveryDays` is new, in a `FieldType` or in the `Generator` node of `LegacyResourceGenerator`: the days on Kerbin (of 6 hours) to grow from 10% to 90%. 0 turns growing off. Deposits with `CanReplenish` keep about the same recovery time, but grow in the new way.
+- `KethaneStoryChapter` and `KethaneStoryPage` nodes add chapters and pages to the logbook: see `Story.cfg`.
 - `IResourceGenerator` and `IBodyResources` are now in the namespace `Kethane.Deposits.Generators`. A plugin with its own generator has to be built again.
 - `OrthogonalIntake` took in 1000 times too much, because it mixed up kilograms and tons. Its flow rates are in m³/s; a part from another mod that uses it needs higher ones.
 - The `volume` of KIntakeAir is now 1000 (was 1): one unit is 1 m³. KSP itself does not use this value.

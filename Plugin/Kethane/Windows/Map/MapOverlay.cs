@@ -173,6 +173,7 @@ public partial class MapOverlay : MonoBehaviour
     {
         SettingsManager.Save();
 
+        LogbookWindow.Close();
         MapWindow.Close();
         if (button != null && ApplicationLauncher.Instance != null)
         {
@@ -210,6 +211,7 @@ public partial class MapOverlay : MonoBehaviour
     // Every scene starts with the window closed and the button off.
     void OnGameSceneLoadRequested(GameScenes scene)
     {
+        LogbookWindow.Close();
         MapWindow.Close();
         enable_control_window = false;
         if (button != null) { button.SetFalse(false); }
@@ -238,9 +240,11 @@ public partial class MapOverlay : MonoBehaviour
             MapWindow.Open(this, onWindowClosedByGame);
             MapWindow.SetVisible(!hide_ui);
             MapWindow.Update();
+            LogbookWindow.Update();
         }
         else
         {
+            LogbookWindow.Close();
             MapWindow.Close();
         }
     }

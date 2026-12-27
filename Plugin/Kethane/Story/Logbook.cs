@@ -66,6 +66,7 @@ public partial class Logbook
 
     private void findPages()
     {
+        var newPages = new List<StoryPage>();
         foreach (var page in StoryPage.All)
         {
             if (pages.Any(p => p.Name == page.Name) || !page.IsMet(this)) { continue; }
@@ -77,7 +78,9 @@ public partial class Logbook
                 Body = place != null ? place.Body : null,
                 Field = place != null ? place.Field : -1,
             });
+            newPages.Add(page);
             Log.Info(String.Format("Logbook page found: {0}", page.Name));
         }
+        showMessage(newPages);
     }
 }
