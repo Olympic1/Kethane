@@ -12,7 +12,7 @@ Kethane adds a green gas to Kerbal Space Program that is hidden below the surfac
 
 Drills and converters make up for lost time when you return to a base. An engineer on board makes them work faster.
 
-Kethane is not just a gas in the ground. The fields react to how you drill, and a small team of Kerbals writes in the **logbook** about what you find.
+Kethane is not just a gas in the ground. The fields react to how you drill, and a small team of Kerbals writes in the **logbook** about what you find. Read it with the toolbar button in the Space Center, or from the Kethane window in the map.
 
 ## Play styles
 

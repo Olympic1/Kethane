@@ -17,23 +17,12 @@ internal static class MapWindow
     private const float Width = 260;
     private const float ContentWidth = Width - StockUI.DialogMargins;
 
-    private const string LockName = "KethaneMapWindowLock";
-    // Everything in the map that listens to clicks. Not CAMERACONTROLS: that
-    // also stops the camera from moving to its place when the map opens.
-    private const ControlTypes MapControls = ControlTypes.MAP_UI | ControlTypes.TARGETING | ControlTypes.MANNODE_ADDEDIT | ControlTypes.MANNODE_DELETE;
+    // By default right of the middle of the screen, so that it does not cover the body.
+    private static readonly WindowTracker tracker = new WindowTracker("KethaneMapWindowLock", new Vector2(
+        Misc.Parse(SettingsManager.GetValue("MapWindowX"), 0.8f),
+        Misc.Parse(SettingsManager.GetValue("MapWindowY"), 0.7f)));
 
     private static PopupDialog dialog;
-    private static ControlTypes lockedControls = ControlTypes.None;
-    // the right or middle mouse button was pressed on the window
-    private static bool cameraButtonHeld;
-    // frames until KSP has finished the layout of a new window
-    private static int settling;
-
-    // Middle of the window, as a fraction of the screen. By default right
-    // of the middle, so that it does not cover the body.
-    private static Vector2 position = new Vector2(
-        Misc.Parse(SettingsManager.GetValue("MapWindowX"), 0.8f),
-        Misc.Parse(SettingsManager.GetValue("MapWindowY"), 0.7f));
 
     // Unity's null check: also false once the dialog is destroyed
     public static bool IsOpen { get { return dialog != null; } }
@@ -57,8 +46,8 @@ internal static class MapWindow
         };
 
         rows.Add(new DialogGUISpace(6));
-        rows.Add(new DialogGUIButton(Texts.Get("Window_Fields"), FieldsWindow.Open, FieldsWindow.CanOpen, ContentWidth, 30, false, HighLogic.UISkin.button));
-        rows.Add(new DialogGUIButton(LogbookWindow.GetButtonText, LogbookWindow.Open, LogbookWindow.HasPages, ContentWidth, 30, false, HighLogic.UISkin.button));
+        rows.Add(new DialogGUIButton(Texts.Get("Window_Fields"), FieldsWindow.Toggle, FieldsWindow.CanOpen, ContentWidth, 30, false, HighLogic.UISkin.button));
+        rows.Add(new DialogGUIButton(LogbookWindow.GetButtonText, LogbookWindow.Toggle, LogbookWindow.HasPages, ContentWidth, 30, false, HighLogic.UISkin.button));
 
         if (MapOverlay.DebugEnabled)
         {
@@ -74,13 +63,11 @@ internal static class MapWindow
         // dismisses the window, which ends in onClosedByGame below
         rows.Add(new DialogGUIButton(Texts.Get("Window_Close"), () => { }, ContentWidth, 30, true, HighLogic.UISkin.button));
 
-        // KSP moves the window to the position given here once its size is
-        // known. That is only exact at a UI scale of 100%: see Update.
-        var rect = new Rect(position.x, position.y, Width, 100);
+        var rect = new Rect(tracker.Position.x, tracker.Position.y, Width, 100);
         var options = new MultiOptionDialog(DialogName, "", Texts.Get("Window_Title"), HighLogic.UISkin, rect, new DialogGUIVerticalLayout(rows.ToArray()));
         var spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), options, false, HighLogic.UISkin, false);
         dialog = spawned;
-        settling = 3;
+        tracker.Start(spawned);
 
         // Closed by the player (button or Escape). Close() clears dialog
         // first, so that does not count.
@@ -88,7 +75,7 @@ internal static class MapWindow
         {
             if (!ReferenceEquals(dialog, spawned)) { return; }
             dialog = null;
-            unlock();
+            tracker.Stop();
             savePosition();
             onClosedByGame();
         });
@@ -100,96 +87,30 @@ internal static class MapWindow
         var closing = dialog;
         dialog = null;
         closing.Dismiss();
-        unlock();
+        tracker.Stop();
         savePosition();
     }
 
-    // Every frame while the window is open: remembers where it is, and keeps
-    // clicks and scrolling on it away from the map behind it.
+    // every frame while the window is open
     public static void Update()
     {
-        if (!IsOpen) { return; }
-
-        var window = (RectTransform)dialog.popupWindow.transform;
-        if (settling > 0)
-        {
-            settling--;
-            Vector3 world;
-            if (RectTransformUtility.ScreenPointToWorldPointInRectangle(window, new Vector2(position.x * Screen.width, position.y * Screen.height), getCamera(), out world))
-            {
-                window.position = world;
-            }
-        }
-        else
-        {
-            var center = RectTransformUtility.WorldToScreenPoint(getCamera(), window.position);
-            position = new Vector2(Mathf.Clamp(center.x / Screen.width, 0.05f, 0.95f), Mathf.Clamp(center.y / Screen.height, 0.05f, 0.95f));
-        }
-
-        // In mouse look (double right click) the hidden mouse is kept in the
-        // middle of the screen: it is not really on a window there, and the
-        // click that ends mouse look has to get through.
-        var isOver = !CameraMouseLook.MouseLocked && IsPointerOver();
-        var controls = ControlTypes.None;
-
-        // dragging the window may continue outside of it
-        if (isOver || lockedControls != ControlTypes.None && Input.GetMouseButton(0))
-        {
-            controls = MapControls;
-        }
-
-        // Turning the camera is the only camera control that does not check
-        // for windows itself. A turn that started outside may continue.
-        if (isOver && (Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2))) { cameraButtonHeld = true; }
-        if (!Input.GetMouseButton(1) && !Input.GetMouseButton(2)) { cameraButtonHeld = false; }
-        // not only CAMERACONTROLS: then the camera would turn along with the body, and jump back afterwards
-        if (cameraButtonHeld) { controls = ControlTypes.All; }
-
-        setLock(controls);
-        // double clicks on the map ignore the lock
-        if (controls != ControlTypes.None) { Mouse.Left.ClearMouseState(); }
+        tracker.Update();
     }
 
     public static bool IsPointerOver()
     {
-        return IsOpen && dialog.gameObject.activeSelf
-            && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)dialog.popupWindow.transform, Input.mousePosition, getCamera());
-    }
-
-    private static Camera getCamera()
-    {
-        var canvas = dialog.GetComponentInParent<Canvas>();
-        if (canvas != null) { canvas = canvas.rootCanvas; }
-        return canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-    }
-
-    private static void setLock(ControlTypes controls)
-    {
-        if (lockedControls == controls) { return; }
-        if (lockedControls != ControlTypes.None) { InputLockManager.RemoveControlLock(LockName); }
-        if (controls != ControlTypes.None) { InputLockManager.SetControlLock(controls, LockName); }
-        lockedControls = controls;
-    }
-
-    private static void unlock()
-    {
-        cameraButtonHeld = false;
-        setLock(ControlTypes.None);
+        return tracker.IsPointerOver();
     }
 
     private static void savePosition()
     {
-        SettingsManager.SetValue("MapWindowX", position.x.ToString(CultureInfo.InvariantCulture));
-        SettingsManager.SetValue("MapWindowY", position.y.ToString(CultureInfo.InvariantCulture));
+        SettingsManager.SetValue("MapWindowX", tracker.Position.x.ToString(CultureInfo.InvariantCulture));
+        SettingsManager.SetValue("MapWindowY", tracker.Position.y.ToString(CultureInfo.InvariantCulture));
     }
 
-    // hidden with the rest of the UI (F2)
     public static void SetVisible(bool visible)
     {
-        if (IsOpen && dialog.gameObject.activeSelf != visible)
-        {
-            dialog.gameObject.SetActive(visible);
-        }
+        tracker.SetVisible(visible);
     }
 
     private static bool hasMultipleResources()

@@ -24,7 +24,7 @@ internal static class StockUI
 
     public static bool IsPointerOver()
     {
-        return PauseMenu.exists && PauseMenu.isOpen || MapWindow.IsPointerOver() || isOverWindow() || isOverNavBall();
+        return PauseMenu.exists && PauseMenu.isOpen || MapWindow.IsPointerOver() || LogbookWindow.IsPointerOver() || FieldsWindow.IsPointerOver() || isOverWindow() || isOverNavBall();
     }
 
     // Windows, panels, buttons, ... of the game and of mods that use the

@@ -9,7 +9,8 @@ using UnityEngine;
 namespace Kethane.Windows;
 
 /// <summary>
-/// All pages of the logbook that have been found, opened from the Kethane window in the map.
+/// All pages of the logbook that have been found, opened from the Kethane window in the map, or with the toolbar
+/// button in the Space Center.
 /// </summary>
 internal static class LogbookWindow
 {
@@ -19,6 +20,8 @@ internal static class LogbookWindow
     private static readonly Color lineColor = new Color(1, 1, 1, 0.25f);
 
     private static readonly ListDialog dialog = new ListDialog("KethaneLogbookWindow");
+
+    public static bool IsOpen { get { return dialog.IsOpen; } }
 
     public static bool HasPages()
     {
@@ -39,11 +42,20 @@ internal static class LogbookWindow
 
     public static void Open()
     {
-        if (!HasPages()) { return; }
+        if (KethaneData.Current == null) { return; }
         var logbook = KethaneData.Current.Logbook;
         dialog.Open(Texts.Get("Logbook_Title"), 12, null, getRows(logbook));
         // the open window still shows which ones were new
         logbook.MarkAsSeen();
+    }
+
+    // for the button in the map window
+    public static void Toggle()
+    {
+        if (IsOpen) { Close(); return; }
+        // both start in the middle of the screen
+        FieldsWindow.Close();
+        Open();
     }
 
     public static void Close()
@@ -51,10 +63,15 @@ internal static class LogbookWindow
         dialog.Close();
     }
 
-    // every frame while the map is open
-    public static void Update()
+    public static bool IsPointerOver()
     {
-        dialog.Update();
+        return dialog.IsPointerOver();
+    }
+
+    // every frame while it can be open
+    public static void Update(bool visible)
+    {
+        dialog.Update(visible);
     }
 
     // the chapters in the order of the story, their pages in the order in which they were found, with a line
@@ -63,6 +80,7 @@ internal static class LogbookWindow
     {
         // a page of a mod that has been removed is still in the saved game
         var pages = logbook.Pages.Select(f => new { Found = f, Page = StoryPage.All.FirstOrDefault(p => p.Name == f.Name) }).Where(p => p.Page != null).ToList();
+        if (pages.Count == 0) { yield return getLabel(Texts.Get("Logbook_Empty")); }
         foreach (var chapter in StoryChapter.Sort(pages.Select(p => p.Page)))
         {
             var found = pages.Where(p => p.Page.Chapter == chapter).ToList();

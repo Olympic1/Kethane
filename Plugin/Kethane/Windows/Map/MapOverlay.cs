@@ -30,12 +30,12 @@ public partial class MapOverlay : MonoBehaviour
 
     private static bool revealAll = false;
 
-    // the toolbar button is on; the window itself is only there in map view
+    // the toolbar button is on: in the map for the window, in the Space Center for the logbook
     private static bool enable_control_window = false;
     private static bool hide_ui = false;
     private static ApplicationLauncherButton button;
-    // only where there is a map to show the overlay on
-    private const ApplicationLauncher.AppScenes buttonScenes = ApplicationLauncher.AppScenes.MAPVIEW | ApplicationLauncher.AppScenes.TRACKSTATION;
+    // where there is a map to show the overlay on, and in the Space Center to read the logbook
+    private const ApplicationLauncher.AppScenes buttonScenes = ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.MAPVIEW | ApplicationLauncher.AppScenes.TRACKSTATION;
 
     private static readonly Color32 colorEmpty = Misc.Parse(SettingsManager.GetValue("ColorEmpty"), new Color32(128, 128, 128, 192));
     private static readonly Color32 colorDead = Misc.Parse(SettingsManager.GetValue("ColorDead"), new Color32(56, 52, 48, 224));
@@ -45,6 +45,7 @@ public partial class MapOverlay : MonoBehaviour
     static void button_OnTrue()
     {
         enable_control_window = true;
+        if (HighLogic.LoadedScene == GameScenes.SPACECENTER) { LogbookWindow.Open(); }
     }
 
     static void button_OnFalse()
@@ -159,6 +160,7 @@ public partial class MapOverlay : MonoBehaviour
         if (ApplicationLauncher.Ready) { OnGUIAppLauncherReady(); }
         GameEvents.onHideUI.Add(onHideUI);
         GameEvents.onShowUI.Add(onShowUI);
+        addFacilityEvents();
 
         Instance = this;
 
@@ -191,6 +193,7 @@ public partial class MapOverlay : MonoBehaviour
         GameEvents.onGUIApplicationLauncherReady.Remove(OnGUIAppLauncherReady);
         GameEvents.onHideUI.Remove(onHideUI);
         GameEvents.onShowUI.Remove(onShowUI);
+        removeFacilityEvents();
         Instance = null;
     }
 
@@ -231,11 +234,35 @@ public partial class MapOverlay : MonoBehaviour
         }
     }
 
-    // Escape closed the window: switch the button off too
-    static void onWindowClosedByGame()
+    // Escape closed the window, or something else takes its place. The next update closes what is still open.
+    void switchOff()
     {
         enable_control_window = false;
         if (button != null) { button.SetFalse(false); }
+    }
+
+    // The buildings of the Space Center that open in the same scene. KSP hides the toolbar there.
+    private void addFacilityEvents()
+    {
+        GameEvents.onGUIAdministrationFacilitySpawn.Add(switchOff);
+        GameEvents.onGUIAstronautComplexSpawn.Add(switchOff);
+        GameEvents.onGUIMissionControlSpawn.Add(switchOff);
+        GameEvents.onGUIRnDComplexSpawn.Add(switchOff);
+        GameEvents.onGUILaunchScreenSpawn.Add(onLaunchScreenSpawn);
+    }
+
+    private void removeFacilityEvents()
+    {
+        GameEvents.onGUIAdministrationFacilitySpawn.Remove(switchOff);
+        GameEvents.onGUIAstronautComplexSpawn.Remove(switchOff);
+        GameEvents.onGUIMissionControlSpawn.Remove(switchOff);
+        GameEvents.onGUIRnDComplexSpawn.Remove(switchOff);
+        GameEvents.onGUILaunchScreenSpawn.Remove(onLaunchScreenSpawn);
+    }
+
+    void onLaunchScreenSpawn(GameEvents.VesselSpawnInfo info)
+    {
+        switchOff();
     }
 
     private void updateWindow()
@@ -244,17 +271,25 @@ public partial class MapOverlay : MonoBehaviour
             && MapView.MapIsEnabled && MapView.MapCamera != null;
         if (enable_control_window && isMap)
         {
-            MapWindow.Open(this, onWindowClosedByGame);
+            MapWindow.Open(this, switchOff);
             MapWindow.SetVisible(!hide_ui);
             MapWindow.Update();
-            LogbookWindow.Update();
-            FieldsWindow.Update();
+            LogbookWindow.Update(!hide_ui);
+            FieldsWindow.Update(!hide_ui);
+            return;
+        }
+
+        FieldsWindow.Close();
+        MapWindow.Close();
+        if (enable_control_window && HighLogic.LoadedScene == GameScenes.SPACECENTER)
+        {
+            LogbookWindow.Update(!hide_ui);
+            // closed by the player: switch the button off too
+            if (!LogbookWindow.IsOpen) { switchOff(); }
         }
         else
         {
             LogbookWindow.Close();
-            FieldsWindow.Close();
-            MapWindow.Close();
         }
     }
 

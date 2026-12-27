@@ -35,7 +35,7 @@ By Olympic1, 2026. For KSP 1.8 to 1.12.5, all changes since 0.11.0.
   - Simple: scan, find and drill, without pressure or drill modes.
   - Standard: the default, also for existing games.
   - Realistic: a field that you empty at maximum dies for good. You get a warning first, and it never happens while you are away. In the other play styles such a field still grows, but it is dead again once you return to Realistic.
-- **Logbook:** a small team of Kerbals writes about what you find. A new page comes as a message, which you can switch off in the difficulty settings. The new "Logbook" button in the Kethane window of the map shows how many pages are new, and the hexagon of the toolbar button lights up green until you have opened the logbook. The logbook has all pages that you have found, and tells how many there are in each chapter. What you did before in an existing game also counts.
+- **Logbook:** a small team of Kerbals writes about what you find. A new page comes as a message, which you can switch off in the difficulty settings. The new "Logbook" button in the Kethane window of the map shows how many pages are new, and the hexagon of the toolbar button lights up green until you have opened the logbook. In the Space Center the toolbar button opens the logbook directly, and closes it again. The logbook has all pages that you have found, and tells how many there are in each chapter. What you did before in an existing game also counts.
 - **Work continues while you are away:** drills, converters and the generator make up for the time that their vessel was out of range, as the stock equipment does. This counts with what is left in the field, its growth and pressure, the room in the tanks, the batteries, solar panels (day and night) and generators, and the cooling of the KE-C190. A message shows what was made. It starts counting from your first visit with this version. The equipment starts a moment after you arrive, because it makes up for that time first.
 - Deployed drills can be stopped and started without retracting them, in the right-click menu and with action groups. A stopped drill uses no power.
 - The Kethane window shows how much of the planet or moon in the map you have scanned.
@@ -66,7 +66,7 @@ By Olympic1, 2026. For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 - The resource map starts hidden, like the stock one. It appears when you activate a detector and disappears when you deactivate it; turn this off with "Show map when scanning starts".
 - The map shows for the deposits of an existing game how full each one is, instead of how much it holds.
 - The window closes when you go to another scene.
-- The toolbar button is only there in map view and the tracking station. It no longer appears in the main menu, where it did nothing.
+- The toolbar button is only there in map view, the tracking station and the Space Center, where it opens the logbook. It no longer appears in the main menu, where it did nothing.
 
 #### Balance
 

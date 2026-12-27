@@ -5,6 +5,7 @@ using Kethane.Deposits;
 using Kethane.Deposits.Generators;
 using Kethane.Utilities;
 using Kethane.Windows.Map;
+using UnityEngine;
 
 namespace Kethane.Windows;
 
@@ -22,14 +23,21 @@ internal static class FieldsWindow
         Name,
     }
 
-    private struct Row
+    private class Row
     {
         public KethaneField Field;
+        public string Text;
         public DialogGUIButton Button;
     }
 
     private static readonly ListDialog dialog = new ListDialog("KethaneFieldsWindow");
 
+    // real seconds between two looks at the contents of the fields
+    private const float interval = 1;
+    private static float nextCheck;
+
+    // the deposits that the open window shows
+    private static BodyResourceData shown;
     private static readonly List<Row> rows = new List<Row>();
     // stays the same for the next time
     private static SortOrder order;
@@ -43,7 +51,17 @@ internal static class FieldsWindow
         return data != null && data.Resources is IFieldResources && (MapOverlay.RevealAll || data.ScannedFraction > 0);
     }
 
-    public static void Open()
+    // for the button in the map window
+    public static void Toggle()
+    {
+        if (dialog.IsOpen) { Close(); return; }
+        // both start in the middle of the screen
+        LogbookWindow.Close();
+        kind = null;
+        open();
+    }
+
+    private static void open()
     {
         if (!CanOpen()) { return; }
         var body = MapOverlay.GetMapBody();
@@ -51,10 +69,12 @@ internal static class FieldsWindow
         var fields = (IFieldResources)data.Resources;
         var title = Texts.Format("Fields_Title", body.displayName.LocalizeRemoveGender());
 
+        shown = data;
+        nextCheck = Time.unscaledTime + interval;
         rows.Clear();
-        kind = null;
-        rows.AddRange(sort(fields.Fields.Where(f => MapOverlay.GetShownCells(data, f).Any()))
-            .Select(f => new Row { Field = f, Button = getButton(body, data, f) }));
+        rows.AddRange(sort(getFields(data)).Select(f => getRow(body, data, f)));
+        // it may be a list of other fields than before
+        if (!rows.Any(r => r.Field.Type == kind)) { kind = null; }
         if (rows.Count == 0)
         {
             dialog.Open(title, 6, null, new[] { new DialogGUILabel(Texts.Get("Fields_None"), ListDialog.RowWidth) });
@@ -68,10 +88,37 @@ internal static class FieldsWindow
         dialog.Close();
     }
 
-    // every frame while the map is open
-    public static void Update()
+    public static bool IsPointerOver()
     {
-        dialog.Update();
+        return dialog.IsPointerOver();
+    }
+
+    // every frame while the map is open
+    public static void Update(bool visible)
+    {
+        dialog.Update(visible);
+        if (!dialog.IsOpen) { return; }
+
+        // another body or resource in the map
+        if (getData() != shown) { reopen(); return; }
+
+        if (Time.unscaledTime < nextCheck) { return; }
+        nextCheck = Time.unscaledTime + interval;
+        // a new one has been scanned
+        if (getFields(shown).Count() != rows.Count) { reopen(); return; }
+        foreach (var row in rows) { row.Text = getText(shown, row.Field); }
+    }
+
+    private static void reopen()
+    {
+        Close();
+        open();
+    }
+
+    // those that the player knows of
+    private static IEnumerable<KethaneField> getFields(BodyResourceData data)
+    {
+        return ((IFieldResources)data.Resources).Fields.Where(f => MapOverlay.GetShownCells(data, f).Any());
     }
 
     private static BodyResourceData getData()
@@ -80,13 +127,19 @@ internal static class FieldsWindow
         return KethaneData.Current != null && body != null ? KethaneData.Current.GetBodyData(MapOverlay.SelectedResource, body) : null;
     }
 
-    private static DialogGUIButton getButton(CelestialBody body, BodyResourceData data, KethaneField field)
+    private static Row getRow(CelestialBody body, BodyResourceData data, KethaneField field)
     {
-        var text = "<b>" + Texts.FieldName((IFieldResources)data.Resources, field) + "</b>\n" + Texts.Format("Fields_Contents", Texts.FieldHealth(field), Texts.FieldAmount(field));
-        return new DialogGUIButton(text, () => MapOverlay.ShowField(body, data, field), ListDialog.RowWidth, 44, true, HighLogic.UISkin.button)
+        var row = new Row { Field = field, Text = getText(data, field) };
+        row.Button = new DialogGUIButton(() => row.Text, () => MapOverlay.ShowField(body, data, field), () => true, ListDialog.RowWidth, 44, true, HighLogic.UISkin.button)
         {
             OptionEnabledCondition = () => kind == null || field.Type == kind,
         };
+        return row;
+    }
+
+    private static string getText(BodyResourceData data, KethaneField field)
+    {
+        return "<b>" + Texts.FieldName((IFieldResources)data.Resources, field) + "</b>\n" + Texts.Format("Fields_Contents", Texts.FieldHealth(field), Texts.FieldAmount(field));
     }
 
     // two buttons that go through the choices
