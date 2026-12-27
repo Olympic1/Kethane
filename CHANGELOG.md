@@ -21,6 +21,7 @@ Changes that matter to players come first; changes for modders and developers ar
 - The KE-C190 converter is now 2.5 m wide, like the stock parts (was 2.45 m), and 2% taller. On vessels that already exist it may overlap the parts above and below it a little.
 - The KE-X130 and KE-X270 drills no longer sink too deep into the part that you attach them to. Drills on vessels that already exist stay where they are.
 - The KE-S210 detector no longer leaves a gap at its edges on a 1.25 m tank, and is now listed as a 0.625 m part. The KE-S110 detector no longer floats just above the part below it.
+- The abbreviation of Kethane is now KH4.
 - The KE-TL tanks are now 2.5 m wide, like the stock parts (was 2.58 m), and 3% shorter. On vessels that already exist there may be a small gap above and below the tank.
 - The KE-TM30 tank is now exactly 1.25 m wide (was 1.245 m), and no longer sinks into the part that you attach its side to.
 - Five of the tanks hold less Kethane, to match their size like the stock tanks do. The larger the tank, the more it holds for its size.
