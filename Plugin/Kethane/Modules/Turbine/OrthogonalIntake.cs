@@ -4,13 +4,15 @@ using System.Linq;
 namespace Kethane.Modules.Turbine;
 
 /// <summary>
-/// Air intake of the turbine: how much it takes depends on the throttle and the speed, not on the direction.
+/// Air intake of the turbine: takes more at higher speed, whatever the direction. Unlike the stock intakes it works
+/// in any atmosphere, with or without oxygen.
 /// </summary>
 public class OrthogonalIntake : PartModule
 {
     [KSPField(isPersistant = false)]
     public string Resource;
 
+    // the flow rates are in m³ of atmosphere per second: at rest, extra at full thrust, and extra per m/s
     [KSPField(isPersistant = false)]
     public float BaseFlowRate;
 
@@ -20,7 +22,7 @@ public class OrthogonalIntake : PartModule
     [KSPField(isPersistant = false)]
     public float SpeedFlowRate;
 
-    [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_IntakeFlowRate", guiFormat = "F1", guiUnits = "L/s")]
+    [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_Kethane_IntakeFlowRate", guiFormat = "F1", guiUnits = "m³/s")]
     public float AirFlow;
 
     private ModuleEngines engine;
@@ -38,6 +40,11 @@ public class OrthogonalIntake : PartModule
         if (!HighLogic.LoadedSceneIsFlight || resourceDensity <= 0) { return; }
 
         double airDensity = this.part.vessel.atmDensity;
+        if (airDensity <= 0 || isUnderwater())
+        {
+            AirFlow = 0;
+            return;
+        }
 
         double amount = BaseFlowRate;
 
@@ -48,10 +55,17 @@ public class OrthogonalIntake : PartModule
         amount += airSpeed * SpeedFlowRate;
 
         amount = Math.Max(amount, 0);
-        AirFlow = (float)(amount * 1000);
+        AirFlow = (float)amount;
 
         amount *= TimeWarp.fixedDeltaTime;
-        amount *= airDensity / resourceDensity;
+        // the atmosphere is in kg/m³, the resource in tons per unit
+        amount *= airDensity / 1000 / resourceDensity;
         this.part.RequestResource(Resource, -amount);
+    }
+
+    private bool isUnderwater()
+    {
+        var body = this.part.vessel.mainBody;
+        return body.ocean && FlightGlobals.getAltitudeAtPos(this.part.transform.position, body) < 0;
     }
 }

@@ -11,6 +11,9 @@ Changes that matter to players come first; changes for modders and developers ar
 
 ### Changed
 
+- The KE-J65 turbine unlocks earlier: aerospaceTech → hypersonicFlight, together with the stock Whiplash. In a career it may have to be bought again.
+- **KE-J65 turbine:** the air intake takes more at higher speed, like the stock intakes. The engine no longer cuts out at high speed, and can start again without slowing down first. It still works without oxygen, but no longer under water.
+- The KE-J65 turbine makes 5 electric charge per second at full thrust, like the stock Whiplash (was 1.8). Its top edge is now 1.25 m wide, like the stock parts (was 1.256 m).
 - The KE-TL tanks are now 2.5 m wide, like the stock parts (was 2.58 m), and 3% shorter. On vessels that already exist there may be a small gap above and below the tank.
 - The KE-TM30 tank is now exactly 1.25 m wide (was 1.245 m), and no longer sinks into the part that you attach its side to.
 - Five of the tanks hold less Kethane, to match their size like the stock tanks do. The larger the tank, the more it holds for its size.
@@ -29,6 +32,8 @@ Changes that matter to players come first; changes for modders and developers ar
 
 - `ReservoirGenerator` is a new generator with a `FieldType` node for each kind of field. A `Body` node can change the kinds for one planet or moon, or add its own. Kethane uses it instead of `LegacyResourceGenerator`, which still works; patches for the generator of Kethane need an update.
 - `IResourceGenerator` and `IBodyResources` are now in the namespace `Kethane.Deposits.Generators`. A plugin with its own generator has to be built again.
+- `OrthogonalIntake` took in 1000 times too much, because it mixed up kilograms and tons. Its flow rates are in m³/s; a part from another mod that uses it needs higher ones.
+- The `volume` of KIntakeAir is now 1000 (was 1): one unit is 1 m³. KSP itself does not use this value.
 
 ## 0.12.0
 
