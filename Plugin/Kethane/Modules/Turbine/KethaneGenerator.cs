@@ -117,7 +117,7 @@ public partial class KethaneGenerator : PartModule, IResourceConsumer
         var fullStep = PowerRate * TimeWarp.fixedDeltaTime;
         if (fullStep > 0) { demand = Math.Min(demand, (maxAmount - amount) / fullStep); }
 
-        var pressure = FlightGlobals.getStaticPressure(part.transform.position);
+        var pressure = Misc.GetAtmospheres(part.transform.position);
         fanSpeed.Update(TimeWarp.fixedDeltaTime, demand * (2 * pressure) / (pressure * pressure + 1));
 
         var pressureEfficiencyFactor = 0.5f;
@@ -139,7 +139,7 @@ public partial class KethaneGenerator : PartModule, IResourceConsumer
     {
         if (!Enabled) { return; }
 
-        var pressure = FlightGlobals.getStaticPressure(part.transform.position);
+        var pressure = Misc.GetAtmospheres(part.transform.position);
         var rate = KethaneRate / (1 + pressure * pressure / (pressure * pressure + 1));
         var process = work.AddProcess();
         if (!PartExtensions.IsFree("Kethane"))

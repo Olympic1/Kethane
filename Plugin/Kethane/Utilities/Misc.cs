@@ -104,6 +104,13 @@ internal static class Misc
 
     #endregion
 
+    // The air pressure in atmospheres: the values in the part configs are made
+    // for that, and KSP gives it in kPa.
+    public static double GetAtmospheres(Vector3 position)
+    {
+        return FlightGlobals.getStaticPressure(position) / 101.325;
+    }
+
     // Get true altitude above terrain (from MuMech lib)
     // Also from: http://kerbalspaceprogram.com/forum/index.php?topic=10324.msg161923#msg161923
     public static double getTrueAltitude(this Vessel vessel)

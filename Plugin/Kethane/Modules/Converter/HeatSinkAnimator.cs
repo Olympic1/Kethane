@@ -101,7 +101,7 @@ public class HeatSinkAnimator : PartModule, IMultipleDragCube
         // this vessel's body, not the active vessel's
         var body = this.vessel.mainBody;
         var outsideTemp = FlightGlobals.getExternalTemperature(FlightGlobals.getAltitudeAtPos(position, body), body);
-        var pressure = FlightGlobals.getStaticPressure(position);
+        var pressure = Misc.GetAtmospheres(position);
 
         if (!temperatureInitialized)
         {
@@ -135,7 +135,7 @@ public class HeatSinkAnimator : PartModule, IMultipleDragCube
         var position = this.part.transform.position;
         var body = this.vessel.mainBody;
         var outsideTemp = FlightGlobals.getExternalTemperature(FlightGlobals.getAltitudeAtPos(position, body), body);
-        var rate = InternalDissipation + HeatSinkDissipation + FlightGlobals.getStaticPressure(position) * PressureDissipation;
+        var rate = InternalDissipation + HeatSinkDissipation + Misc.GetAtmospheres(position) * PressureDissipation;
         return Math.Max(0, rate * (MaxTemperature - outsideTemp));
     }
 
