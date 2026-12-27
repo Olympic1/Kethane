@@ -55,6 +55,10 @@ internal static class MapWindow
             new DialogGUIToggle(() => KethaneDetector.ScanningSound, Texts.Get("Window_ScanTone"), setScanningSound),
         };
 
+        rows.Add(new DialogGUISpace(6));
+        rows.Add(new DialogGUIButton(Texts.Get("Window_Fields"), FieldsWindow.Open, FieldsWindow.CanOpen, Width - 20, 30, false, HighLogic.UISkin.button));
+        rows.Add(new DialogGUIButton(Texts.Get("Logbook_Title"), LogbookWindow.Open, LogbookWindow.HasPages, Width - 20, 30, false, HighLogic.UISkin.button));
+
         if (MapOverlay.DebugEnabled)
         {
             rows.Add(new DialogGUISpace(6));
@@ -66,8 +70,6 @@ internal static class MapWindow
         }
 
         rows.Add(new DialogGUISpace(6));
-        rows.Add(new DialogGUIButton(Texts.Get("Logbook_Title"), LogbookWindow.Open, LogbookWindow.HasPages, Width - 20, 30, false, HighLogic.UISkin.button));
-
         // dismisses the window, which ends in onClosedByGame below
         rows.Add(new DialogGUIButton(Texts.Get("Window_Close"), () => { }, Width - 20, 30, true, HighLogic.UISkin.button));
 
@@ -139,7 +141,8 @@ internal static class MapWindow
         // for windows itself. A turn that started outside may continue.
         if (isOver && (Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2))) { cameraButtonHeld = true; }
         if (!Input.GetMouseButton(1) && !Input.GetMouseButton(2)) { cameraButtonHeld = false; }
-        if (cameraButtonHeld) { controls |= ControlTypes.CAMERACONTROLS; }
+        // not only CAMERACONTROLS: then the camera would turn along with the body, and jump back afterwards
+        if (cameraButtonHeld) { controls = ControlTypes.All; }
 
         setLock(controls);
         // double clicks on the map ignore the lock

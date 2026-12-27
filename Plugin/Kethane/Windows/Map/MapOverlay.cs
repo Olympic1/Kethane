@@ -94,13 +94,18 @@ public partial class MapOverlay : MonoBehaviour
     // when the overlay is hidden
     internal static string GetScanProgress()
     {
-        var body = MapView.MapCamera != null && MapView.MapCamera.target != null ? getTargetBody(MapView.MapCamera.target) : null;
+        var body = GetMapBody();
         var data = KethaneData.Current != null ? KethaneData.Current.GetBodyData(SelectedResource, body) : null;
         if (data == null) { return Texts.Get("Map_NoData"); }
 
         // 100% only when nothing is left to scan
         var percent = Math.Floor(data.ScannedFraction * 1000) / 10;
         return Texts.Format("Window_Scanned", body.displayName.LocalizeRemoveGender(), percent.ToString("F1"));
+    }
+
+    internal static CelestialBody GetMapBody()
+    {
+        return MapView.MapCamera != null && MapView.MapCamera.target != null ? getTargetBody(MapView.MapCamera.target) : null;
     }
 
     internal static void SelectNextResource(int step)
@@ -174,6 +179,7 @@ public partial class MapOverlay : MonoBehaviour
         SettingsManager.Save();
 
         LogbookWindow.Close();
+        FieldsWindow.Close();
         MapWindow.Close();
         if (button != null && ApplicationLauncher.Instance != null)
         {
@@ -212,6 +218,7 @@ public partial class MapOverlay : MonoBehaviour
     void OnGameSceneLoadRequested(GameScenes scene)
     {
         LogbookWindow.Close();
+        FieldsWindow.Close();
         MapWindow.Close();
         enable_control_window = false;
         if (button != null) { button.SetFalse(false); }
@@ -241,10 +248,12 @@ public partial class MapOverlay : MonoBehaviour
             MapWindow.SetVisible(!hide_ui);
             MapWindow.Update();
             LogbookWindow.Update();
+            FieldsWindow.Update();
         }
         else
         {
             LogbookWindow.Close();
+            FieldsWindow.Close();
             MapWindow.Close();
         }
     }
@@ -315,6 +324,7 @@ public partial class MapOverlay : MonoBehaviour
             refreshCellColors();
         }
         updateFieldColors();
+        updateHighlight();
 
         // no tooltip for what is behind a window, or in free camera, where
         // the mouse is hidden in the middle of the screen

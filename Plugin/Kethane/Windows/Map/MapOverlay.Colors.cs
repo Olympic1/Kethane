@@ -56,11 +56,11 @@ public partial class MapOverlay
 
     private void setFieldColor(BodyResourceData data, KethaneField field, Color32 color)
     {
-        foreach (var cell in getShownCells(data, field)) { overlayRenderer.SetCellColor(cell, color); }
+        foreach (var cell in GetShownCells(data, field)) { overlayRenderer.SetCellColor(cell, color); }
     }
 
     // the part of a field that the player can see
-    private static IEnumerable<Cell> getShownCells(BodyResourceData data, KethaneField field)
+    internal static IEnumerable<Cell> GetShownCells(BodyResourceData data, KethaneField field)
     {
         return revealAll ? field.Cells : field.Cells.Where(data.IsCellScanned);
     }
