@@ -11,7 +11,7 @@ public enum StoryEvent
     PartUnlocked,
     // a field, or another deposit, has been scanned
     FieldFound,
-    // the kinds of field that have been scanned on one body
+    // the kinds of field that have been scanned on one body, or the fields themselves if they have no kind
     KindsFound,
     Drilled,
     // a converter used the resource

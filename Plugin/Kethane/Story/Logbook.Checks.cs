@@ -73,7 +73,8 @@ public partial class Logbook
         {
             report(StoryEvent.FieldFound, resource, 1, body, found[0]);
             var kinds = found.Where(f => f.Type != null).Select(f => f.Type).Distinct().Count();
-            if (kinds > 0) { report(StoryEvent.KindsFound, resource, kinds, body, null); }
+            // the deposits of an older game have no kind: there each one counts
+            report(StoryEvent.KindsFound, resource, kinds > 0 ? kinds : found.Count, body, null);
         }
         // deposits without fields: slower, but only until the first one
         else if (resources == null && GetFact(StoryEvent.FieldFound, resource) == null)

@@ -13,6 +13,9 @@ namespace Kethane.Windows;
 /// </summary>
 internal static class LogbookWindow
 {
+    // the text of KSP is green already
+    private const string newColor = "<color=#ffb000>";
+
     private static readonly Color lineColor = new Color(1, 1, 1, 0.25f);
 
     private static readonly ListDialog dialog = new ListDialog("KethaneLogbookWindow");
@@ -22,9 +25,25 @@ internal static class LogbookWindow
         return KethaneData.Current != null && KethaneData.Current.Logbook.Pages.Any();
     }
 
+    public static bool HasNewPages()
+    {
+        return KethaneData.Current != null && KethaneData.Current.Logbook.NewPageCount > 0;
+    }
+
+    // for the button in the map window: with the number of new pages
+    public static string GetButtonText()
+    {
+        var count = KethaneData.Current != null ? KethaneData.Current.Logbook.NewPageCount : 0;
+        return count > 0 ? newColor + Texts.Format("Logbook_Button", count.ToString()) + "</color>" : Texts.Get("Logbook_Title");
+    }
+
     public static void Open()
     {
-        if (HasPages()) { dialog.Open(Texts.Get("Logbook_Title"), 12, null, getRows(KethaneData.Current.Logbook)); }
+        if (!HasPages()) { return; }
+        var logbook = KethaneData.Current.Logbook;
+        dialog.Open(Texts.Get("Logbook_Title"), 12, null, getRows(logbook));
+        // the open window still shows which ones were new
+        logbook.MarkAsSeen();
     }
 
     public static void Close()
@@ -46,13 +65,20 @@ internal static class LogbookWindow
         var pages = logbook.Pages.Select(f => new { Found = f, Page = StoryPage.All.FirstOrDefault(p => p.Name == f.Name) }).Where(p => p.Page != null).ToList();
         foreach (var chapter in StoryChapter.Sort(pages.Select(p => p.Page)))
         {
-            if (chapter != null) { yield return getLabel("<size=18><b>" + StoryChapter.GetTitle(chapter) + "</b></size>"); }
+            var found = pages.Where(p => p.Page.Chapter == chapter).ToList();
+            if (chapter != null)
+            {
+                // a page that was found in another play style also counts
+                var total = StoryPage.All.Count(p => p.Chapter == chapter && (p.IsInPlayStyle || found.Any(f => f.Page == p)));
+                yield return getLabel("<size=18><b>" + StoryChapter.GetTitle(chapter) + "</b></size>\n<color=#a0a0a0>"
+                    + Texts.Format("Logbook_Progress", found.Count.ToString(), total.ToString()) + "</color>");
+            }
             var isFirst = true;
-            foreach (var page in pages.Where(p => p.Page.Chapter == chapter))
+            foreach (var page in found)
             {
                 if (!isFirst) { yield return new DialogGUIImage(new Vector2(ListDialog.RowWidth, 2), Vector2.zero, lineColor, Texture2D.whiteTexture); }
                 isFirst = false;
-                yield return getLabel("<b>" + page.Page.Title + "</b>\n<color=#a0a0a0>" + getPlace(page.Found) + "</color>\n\n" + page.Page.GetSignedText());
+                yield return getLabel("<b>" + page.Page.Title + "</b>" + (page.Found.IsNew ? "  " + newColor + "<b>" + Texts.Get("Logbook_New") + "</b></color>" : "") + "\n<color=#a0a0a0>" + getPlace(page.Found) + "</color>\n\n" + page.Page.GetSignedText());
             }
         }
     }

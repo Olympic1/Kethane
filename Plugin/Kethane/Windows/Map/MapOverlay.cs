@@ -265,6 +265,7 @@ public partial class MapOverlay : MonoBehaviour
 
     public void Update()
     {
+        ButtonLight.Update(button, LogbookWindow.HasNewPages());
         updateWindow();
         hoverCell = null;
 

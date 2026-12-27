@@ -57,7 +57,7 @@ internal static class MapWindow
 
         rows.Add(new DialogGUISpace(6));
         rows.Add(new DialogGUIButton(Texts.Get("Window_Fields"), FieldsWindow.Open, FieldsWindow.CanOpen, Width - 20, 30, false, HighLogic.UISkin.button));
-        rows.Add(new DialogGUIButton(Texts.Get("Logbook_Title"), LogbookWindow.Open, LogbookWindow.HasPages, Width - 20, 30, false, HighLogic.UISkin.button));
+        rows.Add(new DialogGUIButton(LogbookWindow.GetButtonText, LogbookWindow.Open, LogbookWindow.HasPages, Width - 20, 30, false, HighLogic.UISkin.button));
 
         if (MapOverlay.DebugEnabled)
         {

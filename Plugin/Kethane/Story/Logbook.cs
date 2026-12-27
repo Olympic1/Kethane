@@ -17,6 +17,14 @@ public partial class Logbook
 
     public IEnumerable<FoundPage> Pages { get { return pages; } }
 
+    public int NewPageCount { get { return pages.Count(p => p.IsNew); } }
+
+    // the player has opened the logbook
+    internal void MarkAsSeen()
+    {
+        foreach (var page in pages) { page.IsNew = false; }
+    }
+
     internal static Logbook Load(ConfigNode node)
     {
         var logbook = new Logbook();
@@ -77,6 +85,7 @@ public partial class Logbook
                 Time = Planetarium.GetUniversalTime(),
                 Body = place != null ? place.Body : null,
                 Field = place != null ? place.Field : -1,
+                IsNew = true,
             });
             newPages.Add(page);
             Log.Info(String.Format("Logbook page found: {0}", page.Name));

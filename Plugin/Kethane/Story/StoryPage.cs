@@ -49,10 +49,16 @@ public class StoryPage
         if (conditions.Count == 0) { throw new FormatException("page without a Condition"); }
     }
 
+    // the current play style has this page
+    internal bool IsInPlayStyle
+    {
+        get { return styles.Count == 0 || styles.Contains(KethaneParameters.CurrentStyle); }
+    }
+
     // all conditions have to be met
     internal bool IsMet(Logbook logbook)
     {
-        return (styles.Count == 0 || styles.Contains(KethaneParameters.CurrentStyle)) && conditions.All(c => c.IsMet(logbook));
+        return IsInPlayStyle && conditions.All(c => c.IsMet(logbook));
     }
 
     // with who wrote it

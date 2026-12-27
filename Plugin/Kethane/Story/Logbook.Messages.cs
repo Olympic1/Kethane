@@ -19,7 +19,8 @@ public partial class Logbook
         var title = pages.Count == 1
             ? Texts.Format("Logbook_NewPage", pages[0].Title)
             : Texts.Format("Logbook_NewPages", pages.Count.ToString());
-        var text = String.Join("\n\n\n", pages.Select(p => "<b>" + p.Title + "</b>\n\n" + p.GetSignedText()).ToArray());
+        var text = String.Join("\n\n\n", pages.Select(p => "<b>" + p.Title + "</b>\n\n" + p.GetSignedText()).ToArray())
+            + "\n\n\n<color=#a0a0a0>" + Texts.Get("Logbook_WhereToFind") + "</color>";
         MessageSystem.Instance.AddMessage(new MessageSystem.Message(title, text, MessageSystemButton.MessageButtonColor.GREEN, MessageSystemButton.ButtonIcons.MESSAGE));
     }
 }
