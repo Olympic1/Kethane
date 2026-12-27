@@ -9,6 +9,7 @@ Changes that matter to players come first; changes for modders and developers ar
 - **Unique fields:** Kethane now comes in shallow pockets, deep reservoirs, seabed fields, polar fields and active springs. Each kind has its own terrain, size, depth and contents, and each field has its own shape and name. The fields are spread over the whole body, and a kind without suitable terrain is rare or missing there. The map shows the name and kind of a scanned field.
 - Only new games get the new fields. An existing game keeps the deposits that it has.
 - **Living fields:** a field grows back after drilling, fastest when it is about half full. An active spring takes about 20 days from 10% to 90%, a deep reservoir 120. The deposits of an existing game also grow back, in 80 days, and get a name.
+- **Health and pressure:** the less a field holds, the slower you can drill. The map and the right-click menu of a drill show whether a field is flourishing, stable, stressed or dormant, and how full it is.
 
 ### Changed
 

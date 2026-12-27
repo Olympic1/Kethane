@@ -1,3 +1,6 @@
+using Kethane.Deposits.Generators;
+using Kethane.Utilities;
+
 namespace Kethane.Modules.Drill;
 
 /// <remarks>
@@ -72,5 +75,31 @@ public partial class KethaneExtractor
         {
             DeployDrill();
         }
+    }
+
+    private void updateField(bool deployed)
+    {
+        // only while someone looks at it
+        var menus = UIPartActionController.Instance;
+        if (deployed && (menus == null || !menus.ItemListContains(part, true))) { return; }
+
+        string name = null;
+        if (deployed)
+        {
+            var cell = getCellUnder();
+            foreach (var resource in resources)
+            {
+                var bodyResources = getBodyResources(resource.Name);
+                var field = getField(bodyResources, cell);
+                if (field == null) { continue; }
+                name = Texts.FieldName((IFieldResources)bodyResources, field);
+                FieldHealth = Texts.FieldHealth(field);
+                break;
+            }
+        }
+        FieldName = name;
+        if (Fields["FieldName"].guiActive == (name != null)) { return; }
+        Fields["FieldName"].guiActive = Fields["FieldHealth"].guiActive = name != null;
+        MonoUtilities.RefreshPartContextWindow(part);
     }
 }

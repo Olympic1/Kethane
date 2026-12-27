@@ -82,12 +82,14 @@ public partial class MapOverlay
         GUILayout.EndVertical();
     }
 
-    // the name and kind of the field under the mouse, for generators that have them
+    // the name, kind and health of the field under the mouse, for generators that have them
     private void showField(ResourceDefinition definition, Cell cell)
     {
         var data = KethaneData.Current[definition.Resource][body];
         var fields = data.Resources as IFieldResources;
         var field = fields != null && (revealAll || data.IsCellScanned(cell)) ? fields.GetField(cell) : null;
-        if (field != null) { GUILayout.Label(Texts.FieldName(fields, field)); }
+        if (field == null) { return; }
+        GUILayout.Label(Texts.FieldName(fields, field));
+        GUILayout.Label(Texts.FieldHealth(field));
     }
 }

@@ -17,6 +17,14 @@ public partial class KethaneField
     // an emptier field grows as if it is this full, or it would never come back
     private const double minGrowingFill = 0.02;
 
+    // the borders between the kinds of health
+    private const double flourishingFill = 0.75;
+    private const double stressedFill = 0.3;
+    internal const double DormantFill = 0.1;
+
+    // a field that a drill keeps at a border is on the good side of it
+    private const double rounding = 1e-6;
+
     // the time from 10% to 90% full, in seconds; 0 for a field that does not grow
     public double RecoveryTime { get; internal set; }
 
@@ -31,6 +39,24 @@ public partial class KethaneField
         {
             StartClock();
             return GetQuantity(getTime());
+        }
+    }
+
+    // from 0 to 1
+    public double Fill
+    {
+        get { return getFill(Quantity); }
+    }
+
+    public FieldHealth Health
+    {
+        get
+        {
+            var fill = Fill;
+            return fill > flourishingFill ? FieldHealth.Flourishing
+                : fill >= stressedFill ? FieldHealth.Stable
+                : fill >= DormantFill - rounding ? FieldHealth.Stressed
+                : FieldHealth.Dormant;
         }
     }
 
@@ -62,6 +88,16 @@ public partial class KethaneField
             fill = minGrowingFill;
         }
         return InitialQuantity / (1 + (1 / fill - 1) * Math.Exp(-growthRate * seconds));
+    }
+
+    // How fast it gives its contents, from 0 to 1: less when there is little pressure left.
+    internal double GetPressure(double quantity)
+    {
+        var fill = getFill(quantity);
+        return fill >= flourishingFill ? 1
+            : fill >= stressedFill ? 0.7 + 0.3 * (fill - stressedFill) / (flourishingFill - stressedFill)
+            : fill >= DormantFill - rounding ? 0.35 + 0.35 * (fill - DormantFill) / (stressedFill - DormantFill)
+            : 0.25;
     }
 
     internal double Extract(double amount)

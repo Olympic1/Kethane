@@ -44,6 +44,12 @@ internal static class Texts
         return type != null ? Format("Map_Field", field.Name, type) : field.Name;
     }
 
+    // with how full it is
+    public static string FieldHealth(KethaneField field)
+    {
+        return Format("Map_Health", Get("Health_" + field.Health), field.Fill.ToString("P0"));
+    }
+
     // the name for the player, instead of the internal one
     public static string ResourceName(string resource)
     {
