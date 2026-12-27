@@ -5,6 +5,7 @@ using GeodesicGrid;
 using Kethane.Deposits;
 using Kethane.Deposits.Generators;
 using Kethane.Modules.Particles;
+using Kethane.Story;
 using Kethane.Utilities;
 using Kethane.Vessels.Away;
 using Kethane.Windows.Map;
@@ -268,6 +269,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             var amount = Math.Min(item.Wanted * energyRatio, item.Available);
             var taken = amount > 0 ? item.Resources.Extract(cell, -this.part.RequestResource(item.Name, -amount)) : 0;
             extracted += taken;
+            if (taken > 0) { Logbook.Report(StoryEvent.Drilled, item.Name, vessel.mainBody, item.Field); }
             if (item.Field != null && mode.CanKill()) { checkDying(item.Field, taken > 0); }
         }
 

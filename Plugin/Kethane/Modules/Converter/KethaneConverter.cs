@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Kethane.Story;
 using Kethane.Utilities;
 using Kethane.Vessels.Away;
 
@@ -237,7 +238,9 @@ public partial class KethaneConverter : PartModule, IResourceConsumer
 
         foreach (var rate in inputRates)
         {
-            resourceActivity[rate.Resource] = this.part.TakeResource(rate.Resource, rate.Rate * timeStep(rate, speed) * ratio);
+            var taken = this.part.TakeResource(rate.Resource, rate.Rate * timeStep(rate, speed) * ratio);
+            resourceActivity[rate.Resource] = taken;
+            if (taken > 0) { Logbook.Report(StoryEvent.Converted, rate.Resource, vessel.mainBody); }
         }
         foreach (var rate in outputRates)
         {

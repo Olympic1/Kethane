@@ -64,6 +64,12 @@ public partial class KethaneField
         get { return getFill(Quantity); }
     }
 
+    // at the last change: with what the last drill left in it
+    internal double LastFill
+    {
+        get { return getFill(LastQuantity); }
+    }
+
     public FieldHealth Health
     {
         get

@@ -1,5 +1,6 @@
 using System;
 using Kethane.Deposits;
+using Kethane.Story;
 using Kethane.Windows.Map;
 using UnityEngine;
 
@@ -90,6 +91,7 @@ public partial class KethaneVesselScanner
                 if (data.Resources.GetQuantity(cell) != null)
                 {
                     foundDeposit = true;
+                    Logbook.OnDepositScanned(detector.resources[j], body);
                 }
                 if (MapOverlay.Instance != null)
                 {

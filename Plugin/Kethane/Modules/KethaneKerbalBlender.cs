@@ -1,4 +1,5 @@
 using System.Linq;
+using Kethane.Story;
 
 namespace Kethane.Modules;
 
@@ -20,5 +21,6 @@ public class KethaneKerbalBlender : PartModule
         vessel.rootPart.explode();
         // about the mass of a Kerbal without equipment (0.045 t)
         this.part.RequestResource("Kethane", -25d);
+        Logbook.Report(StoryEvent.KerbalBlended, "Kethane", this.vessel.mainBody);
     }
 }

@@ -3,6 +3,7 @@
 ../Localization/Localization_Configs.cfg
 ../Localization/Localization_Plugin.cfg
 ../Particles.cfg
+../Story.cfg
 ../Tutorials/kethane_scanning.sfs
 kethane_1m_converter/part.cfg
 kethane_2m_converter/part.cfg
