@@ -63,6 +63,10 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
     [KSPField(isPersistant = false, guiActive = false, guiName = "#autoLOC_Kethane_Drill_ExtractionRate", guiFormat = "F2", guiUnits = "/s", groupName = groupName, groupDisplayName = groupTitle)]
     public float ExtractionRate;
 
+    [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_Kethane_Drill_Mode", groupName = groupName, groupDisplayName = groupTitle)]
+    [UI_ChooseOption(affectSymCounterparts = UI_Scene.All, options = new[] { "Careful", "Normal", "Maximum" })]
+    public string Mode = "Normal";
+
     // the field below the drill, while it is deployed
     [KSPField(isPersistant = false, guiActive = false, guiName = "#autoLOC_Kethane_Drill_Field", groupName = groupName, groupDisplayName = groupTitle)]
     public string FieldName;
@@ -112,6 +116,8 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             Events["DeployDrill"].guiActiveEditor = true;
             Events["RetractDrill"].guiActiveEditor = true;
         }
+
+        showModes();
 
         headTransform = this.part.FindModelTransform(HeadTransform);
         tailTransform = this.part.FindModelTransform(TailTransform);
@@ -179,6 +185,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             MonoUtilities.RefreshPartContextWindow(part);
         }
         if (drillAnimator != null) { drillAnimator.IsPaused = IsStopped; }
+        updateMode();
 
         Status = canStart ? Texts.Get("Drill_Stopped") : deployed && drillStatus != null ? drillStatus : Texts.Get("Drill_" + state);
 
@@ -215,7 +222,8 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             return;
         }
 
-        var speed = part.GetSpecialistFactor("DrillSkill", SpecialistBonus) * TimeWarp.fixedDeltaTime;
+        var mode = DrillModes.Parse(Mode);
+        var speed = part.GetSpecialistFactor("DrillSkill", SpecialistBonus) * mode.GetSpeed() * TimeWarp.fixedDeltaTime;
         var cell = getCellUnder();
 
         work.Clear();
@@ -233,6 +241,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             if (field != null)
             {
                 item.Wanted *= field.GetPressure(quantity.Value);
+                item.Available = Math.Max(0, quantity.Value - mode.GetMinFill() * field.InitialQuantity);
                 // only a rounding error, after another drill took what had grown
                 if (item.Available < 1e-4 * item.Wanted) { item.Available = 0; }
             }
@@ -241,7 +250,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
 
         // a drill that waits for the field to grow also uses less power
         var load = work.Select(w => w.Wanted > 0 ? Math.Min(1, w.Available / w.Wanted) : 0).DefaultIfEmpty(1).Max();
-        double energyRequest = PowerConsumption * load * TimeWarp.fixedDeltaTime;
+        double energyRequest = PowerConsumption * mode.GetPower() * load * TimeWarp.fixedDeltaTime;
         double energyRatio = energyRequest > 0 ? this.part.RequestResource("ElectricCharge", energyRequest) / energyRequest : 1;
 
         double extracted = 0;
@@ -256,7 +265,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         drillStatus = work.Count == 0 ? Texts.Get("Drill_NoDeposit")
             : energyRatio <= 0 ? Texts.Get("NoPower")
             : extracted <= 0 && work.Any(w => w.Available > 0) ? Texts.Get("Drill_TanksFull")
-            : load < 0.999 ? Texts.Get("Drill_Following")
+            : load < 0.999 ? Texts.Get(work.Any(w => w.Field != null && w.Field.Fill < mode.GetMinFill() - 0.001) ? "Drill_Recovering" : "Drill_Following")
             : Texts.Get("Drill_Drilling");
     }
 
@@ -284,7 +293,8 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         RaycastHit hitInfo;
         if (animator == null || animator.CurrentState != ExtractorState.Deployed || IsStopped || !raycastGround(out hitInfo)) { return; }
 
-        var bonus = part.GetSpecialistFactor("DrillSkill", SpecialistBonus);
+        var mode = DrillModes.Parse(Mode);
+        var speed = part.GetSpecialistFactor("DrillSkill", SpecialistBonus) * mode.GetSpeed();
         var cell = getCellUnder();
         foreach (var resource in resources)
         {
@@ -293,11 +303,11 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             if (deposit == null || deposit.Value <= 0) { continue; }
 
             var process = work.AddProcess();
-            process.Add(work.GetDeposit(bodyResources, cell, deposit.Value), -resource.Rate * bonus);
-            process.Add(work.GetStore(part, resource.Name), resource.Rate * bonus);
+            process.Add(work.GetDeposit(bodyResources, cell, deposit.Value), -resource.Rate * speed);
+            process.Add(work.GetStore(part, resource.Name), resource.Rate * speed);
             if (!CheatOptions.InfiniteElectricity)
             {
-                process.Add(work.GetStore(part, "ElectricCharge"), -PowerConsumption / resources.Count);
+                process.Add(work.GetStore(part, "ElectricCharge"), -PowerConsumption * mode.GetPower() / resources.Count);
             }
         }
     }

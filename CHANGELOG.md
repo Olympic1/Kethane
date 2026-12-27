@@ -10,6 +10,15 @@ Changes that matter to players come first; changes for modders and developers ar
 - Only new games get the new fields. An existing game keeps the deposits that it has.
 - **Living fields:** a field grows back after drilling, fastest when it is about half full. An active spring takes about 20 days from 10% to 90%, a deep reservoir 120. The deposits of an existing game also grow back, in 80 days, and get a name.
 - **Health and pressure:** the less a field holds, the slower you can drill. The map and the right-click menu of a drill show whether a field is flourishing, stable, stressed or dormant, and how full it is.
+- **Drill modes**, in the right-click menu and with action groups:
+
+  | Mode | Speed | Power | Keeps the field at |
+  |---|---|---|---|
+  | Careful | 60% | 50% | 50% |
+  | Normal | 100% | 100% | 10% |
+  | Maximum | 130% | 200% | nothing |
+
+  At its limit a drill only takes what grows back, and uses less power.
 
 ### Changed
 

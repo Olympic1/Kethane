@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Kethane.Deposits.Generators;
 using Kethane.Utilities;
 
@@ -52,6 +54,24 @@ public partial class KethaneExtractor
         if (IsStopped) { StartDrill(); } else { StopDrill(); }
     }
 
+    [KSPAction("#autoLOC_Kethane_Drill_ModeCareful")]
+    public void CarefulModeAction(KSPActionParam param)
+    {
+        Mode = DrillMode.Careful.ToString();
+    }
+
+    [KSPAction("#autoLOC_Kethane_Drill_ModeNormal")]
+    public void NormalModeAction(KSPActionParam param)
+    {
+        Mode = DrillMode.Normal.ToString();
+    }
+
+    [KSPAction("#autoLOC_Kethane_Drill_ModeMaximum")]
+    public void MaximumModeAction(KSPActionParam param)
+    {
+        Mode = DrillMode.Maximum.ToString();
+    }
+
     [KSPAction("#autoLOC_Kethane_Drill_Deploy")]
     public void DeployDrillAction(KSPActionParam param)
     {
@@ -75,6 +95,39 @@ public partial class KethaneExtractor
         {
             DeployDrill();
         }
+    }
+
+    // the names of the modes in the language of the player
+    private void showModes()
+    {
+        var names = Enum.GetNames(typeof(DrillMode)).Select(n => Texts.Get("Drill_Mode_" + n)).ToArray();
+        foreach (var control in new[] { Fields["Mode"].uiControlFlight, Fields["Mode"].uiControlEditor }.OfType<UI_ChooseOption>())
+        {
+            control.display = names;
+        }
+    }
+
+    private void updateMode()
+    {
+        if (Mode != shownMode)
+        {
+            shownMode = Mode;
+            showMode();
+        }
+    }
+
+    private string shownMode;
+
+    // KSP does not show it in an open menu when something else changes the mode: the menu of a drill that was placed
+    // in symmetry with this one, or an action group.
+    private void showMode()
+    {
+        var menus = UIPartActionController.Instance;
+        var menu = menus != null ? menus.GetItem(part, false) : null;
+        if (menu == null) { return; }
+        var item = menu.ListItems.OfType<UIPartActionChooseOption>().FirstOrDefault(i => i.Field == Fields["Mode"]);
+        // not the menu that the player is using: it already shows the mode, and would be made again
+        if (item != null && (int)item.slider.value != Array.IndexOf(Enum.GetNames(typeof(DrillMode)), Mode)) { menu.displayDirty = true; }
     }
 
     private void updateField(bool deployed)
