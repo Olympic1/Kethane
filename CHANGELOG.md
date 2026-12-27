@@ -15,6 +15,7 @@ Changes that matter to players come first; changes for modders and developers ar
 - **KE-J65 turbine:** the air intake takes more at higher speed, like the stock intakes. The engine no longer cuts out at high speed, and can start again without slowing down first. It still works without oxygen, but no longer under water.
 - **KE-C190 converter:** air no longer cools it about 100 times too much. It makes rocket fuel at about 54% of its full speed on Duna, as in space, and 80% at sea level on Laythe (both were 100%). At sea level on Kerbin it still runs at almost full speed.
 - **KE-G35 generator:** its fan now turns fast in air like that of Kerbin and Laythe, where it almost stood still. In air the generator burns more Kethane than before, but still less than in space: 0.33/s at sea level on Kerbin (was 0.25), and about 0.5/s on Duna (was 0.25). It gives the same power.
+- The Kerbal Unreconstitutionator gives 25 Kethane per Kerbal (was 150): about the mass of the Kerbal, without the equipment.
 - The KE-J65 turbine makes 5 electric charge per second at full thrust, like the stock Whiplash (was 1.8). Its top edge is now 1.25 m wide, like the stock parts (was 1.256 m).
 - The KE-G35 generator is now 1.25 m wide, like the stock parts (was 1.24 m).
 - The KE-C190 converter is now 2.5 m wide, like the stock parts (was 2.45 m), and 2% taller. On vessels that already exist it may overlap the parts above and below it a little.

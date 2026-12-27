@@ -18,6 +18,7 @@ public class KethaneKerbalBlender : PartModule
         }
         FlightGlobals.ForceSetActiveVessel(this.vessel);
         vessel.rootPart.explode();
-        this.part.RequestResource("Kethane", -150d);
+        // about the mass of a Kerbal without equipment (0.045 t)
+        this.part.RequestResource("Kethane", -25d);
     }
 }
