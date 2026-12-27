@@ -1,15 +1,17 @@
-﻿using System.IO;
+using System.IO;
 using UnityEngine;
 
-namespace Kethane.Utilities
+namespace Kethane.Utilities;
+
+/// <summary>
+/// Removes the plugins of very old versions.
+/// </summary>
+[KSPAddon(KSPAddon.Startup.Instantly, true)]
+internal class InstallCleanup : MonoBehaviour
 {
-    [KSPAddon(KSPAddon.Startup.Instantly, true)]
-    internal class InstallCleanup: MonoBehaviour
+    public void Start()
     {
-        public void Start()
-        {
-            File.Delete(KSPUtil.ApplicationRootPath + "GameData" + Path.DirectorySeparatorChar + "Kethane" + Path.DirectorySeparatorChar + "Plugins" + Path.DirectorySeparatorChar + "MMI_Kethane.dll");
-            File.Delete(KSPUtil.ApplicationRootPath + "GameData" + Path.DirectorySeparatorChar + "Kethane" + Path.DirectorySeparatorChar + "Plugins" + Path.DirectorySeparatorChar + "KethaneToolbar.dll");
-        }
+        File.Delete(KSPUtil.ApplicationRootPath + "GameData" + Path.DirectorySeparatorChar + "Kethane" + Path.DirectorySeparatorChar + "Plugins" + Path.DirectorySeparatorChar + "MMI_Kethane.dll");
+        File.Delete(KSPUtil.ApplicationRootPath + "GameData" + Path.DirectorySeparatorChar + "Kethane" + Path.DirectorySeparatorChar + "Plugins" + Path.DirectorySeparatorChar + "KethaneToolbar.dll");
     }
 }

@@ -5,7 +5,7 @@
   <ItemGroup>
     <!-- Every .cs file is compiled, except this one: it drove the legacy Unity particles,
          which were replaced by KethaneParticles in 2020, and no longer compiles. -->
-    <Compile Remove="PartModules\KethaneParticleDynamics.cs" />
+    <Compile Remove="Modules\Particles\KethaneParticleDynamics.cs" />
   </ItemGroup>
 
   <ItemGroup>
