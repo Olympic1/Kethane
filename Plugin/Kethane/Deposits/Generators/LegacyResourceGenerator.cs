@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using GeodesicGrid;
 using Kethane.Utilities;
@@ -9,8 +10,7 @@ using UnityEngine;
 namespace Kethane.Deposits.Generators;
 
 /// <summary>
-/// Deposits as polygons that can recover over time. The first generator of Kethane: saved games refer to it by
-/// name.
+/// Deposits as polygons, without different kinds. The first generator of Kethane: saved games refer to it by name.
 /// </summary>
 internal class LegacyResourceGenerator : IResourceGenerator
 {
@@ -40,6 +40,8 @@ internal class LegacyResourceGenerator : IResourceGenerator
         public bool CanReplenish { get; private set; }
         public double MinHalfLife { get; private set; }
         public double MaxHalfLife { get; private set; }
+        // for deposits without a half-life: days on Kerbin to grow from 10% to 90%, 0 for never
+        public double RecoveryDays { get; private set; } = KethaneField.DefaultRecoveryDays;
 
         private Dictionary<string, GeneratorConfiguration> bodies = new Dictionary<string, GeneratorConfiguration>();
 
@@ -73,10 +75,11 @@ internal class LegacyResourceGenerator : IResourceGenerator
             CanReplenish = Misc.Parse(node.GetValue("CanReplenish"), CanReplenish);
             MinHalfLife = Misc.Parse(node.GetValue("MinHalfLife"), MinHalfLife);
             MaxHalfLife = Misc.Parse(node.GetValue("MaxHalfLife"), MaxHalfLife);
+            RecoveryDays = Misc.Parse(node.GetValue("RecoveryDays"), RecoveryDays);
         }
     }
 
-    private class BodyDeposits : IBodyResources
+    private class BodyDeposits : IBodyResources, IFieldResources
     {
         private readonly List<Deposit> deposits;
         private readonly int seed;
@@ -84,7 +87,6 @@ internal class LegacyResourceGenerator : IResourceGenerator
         private static System.Random seedGenerator = new System.Random();
 
         public double MaxQuantity { get; private set; }
-        public bool CanReplenish { get; private set; }
 
         public BodyDeposits(GeneratorConfiguration resource, ConfigNode node)
         {
@@ -110,6 +112,8 @@ internal class LegacyResourceGenerator : IResourceGenerator
                 }
             }
 
+            foreach (var deposit in deposits) { deposit.Field.RecoveryTime = resource.RecoveryDays * KethaneField.Day; }
+
             if (resource.CanReplenish)
             {
                 // generated separately to allow updating older saves without messing with their deposites due to changes in the RNG sequence.
@@ -117,7 +121,8 @@ internal class LegacyResourceGenerator : IResourceGenerator
                 {
                     // MinHalfLife and MaxHalfLife are specified in hours
                     double halflife = 3600 * random.Range(resource.MinHalfLife, resource.MaxHalfLife);
-                    deposits[i].Lambda = halflife > 0 ? Math.Log(2) / halflife : 0;
+                    // the same time from 10% to 90% as with that half-life
+                    if (halflife > 0) { deposits[i].Field.RecoveryTime = halflife * Math.Log(9) / Math.Log(2); }
                 }
             }
 
@@ -125,15 +130,29 @@ internal class LegacyResourceGenerator : IResourceGenerator
             for (int i = 0; i < Math.Min(deposits.Count, depositValues.Length); i++)
             {
                 var split = depositValues[i].Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                deposits[i].Quantity = Misc.Parse(split[0], deposits[i].InitialQuantity);
-                if (split.Length >= 2 && resource.CanReplenish)
-                {
-                    deposits[i].LastUT = Misc.Parse(split[1], deposits[i].LastUT);
-                }
+                deposits[i].Field.Load(
+                    Misc.Parse(split[0], deposits[i].Field.InitialQuantity),
+                    split.Length >= 2 ? Misc.Parse(split[1], 0.0) : 0);
             }
 
+            // not from the random numbers above: that would change the deposits
+            var names = KethaneField.PickNames(deposits.Count, new System.Random(seed));
+            for (int i = 0; i < deposits.Count; i++) { deposits[i].Field.NameIndex = names[i]; }
+
             MaxQuantity = resource.MaxQuantity;
-            CanReplenish = resource.CanReplenish;
+        }
+
+        public IEnumerable<KethaneField> Fields { get { return deposits.Select(d => d.Field); } }
+
+        public KethaneField GetField(Cell cell)
+        {
+            var deposit = getDeposit(cell);
+            return deposit != null ? deposit.Field : null;
+        }
+
+        public string GetTypeTitle(KethaneField field)
+        {
+            return null;
         }
 
         private Deposit getDeposit(Cell cell)
@@ -148,47 +167,26 @@ internal class LegacyResourceGenerator : IResourceGenerator
             return deposits.FirstOrDefault(d => d.Shape.PointInPolygon(new Vector2(x, y)));
         }
 
-        private static double currentUT()
-        {
-            return Planetarium.fetch != null ? Planetarium.GetUniversalTime() : -1;
-        }
-
         public double? GetQuantity(Cell cell)
         {
-            var deposit = getDeposit(cell);
-            if (deposit == null) { return null; }
-            deposit.Replenish(currentUT());
-            return deposit.Quantity;
+            var field = GetField(cell);
+            return field != null ? field.Quantity : (double?)null;
         }
 
         public double Extract(Cell cell, double amount)
         {
-            var deposit = getDeposit(cell);
-            if (deposit == null) { return 0; }
-            deposit.Replenish(currentUT());
-
-            var current = deposit.Quantity;
-            var delta = Math.Min(current, Math.Max(0, amount));
-            deposit.Quantity = current - delta;
-            return delta;
+            var field = GetField(cell);
+            return field != null ? field.Extract(amount) : 0;
         }
 
         public ConfigNode Save()
         {
             var node = new ConfigNode();
             node.AddValue("Seed", seed);
-            var now = currentUT();
-            foreach (var deposit in deposits)
+            foreach (var field in Fields)
             {
-                deposit.Replenish(now);
-                if (CanReplenish)
-                {
-                    node.AddValue("Deposit", $"{deposit.Quantity:G17},{deposit.LastUT:G17}");
-                }
-                else
-                {
-                    node.AddValue("Deposit", deposit.Quantity);
-                }
+                field.StartClock();
+                node.AddValue("Deposit", String.Format(CultureInfo.InvariantCulture, "{0:G17},{1:G17}", field.LastQuantity, field.LastTime));
             }
             return node;
         }
@@ -196,41 +194,14 @@ internal class LegacyResourceGenerator : IResourceGenerator
 
     private class Deposit
     {
-        public Polygon Shape;
+        public readonly Polygon Shape;
+        public readonly KethaneField Field;
 
-        public double Quantity { get; set; }
-        public double InitialQuantity { get; set; }
-        public double Lambda { get; set; }
-        public double LastUT { get; set; }
-
-        public Deposit(Polygon shape, double quantity, double initialQuantity)
+        public Deposit(Polygon shape, double quantity)
         {
             Shape = shape;
-            Quantity = quantity;
-            InitialQuantity = initialQuantity;
-            Lambda = 0;
-        }
-
-        // Lazily bring the deposit up to date: the missing amount
-        // (InitialQuantity - Quantity) decays with the deposit's half-life.
-        public void Replenish(double now)
-        {
-            if (Lambda <= 0 || now < 0) { return; }
-            // a deposit without a timestamp (new game, or a save made
-            // before replenishing was enabled) starts counting now
-            if (LastUT <= 0 || now < LastUT)
-            {
-                LastUT = now;
-                return;
-            }
-            double dt = now - LastUT;
-            if (dt <= 0) { return; }
-            double missing = InitialQuantity - Quantity;
-            if (missing > 0)
-            {
-                Quantity = InitialQuantity - missing * Math.Exp(-Lambda * dt);
-            }
-            LastUT = now;
+            Field = new KethaneField { InitialQuantity = quantity };
+            Field.Load(quantity, 0);
         }
 
         public static Deposit Generate(Vector2 Pos, float radius, System.Random random, GeneratorConfiguration resource)
@@ -250,7 +221,7 @@ internal class LegacyResourceGenerator : IResourceGenerator
             }
             var Shape = new Polygon(vertices.ToArray());
 
-            return new Deposit(Shape, initialQuantity, initialQuantity);
+            return new Deposit(Shape, initialQuantity);
         }
     }
 

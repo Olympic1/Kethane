@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Kethane.Deposits;
+using Kethane.Deposits.Generators;
 using KSP.Localization;
 
 namespace Kethane.Utilities;
@@ -33,6 +35,13 @@ internal static class Texts
     public static string Format(string name, params string[] arguments)
     {
         return Localizer.Format(Prefix + name, arguments);
+    }
+
+    // with its kind, if it has one
+    public static string FieldName(IFieldResources fields, KethaneField field)
+    {
+        var type = fields.GetTypeTitle(field);
+        return type != null ? Format("Map_Field", field.Name, type) : field.Name;
     }
 
     // the name for the player, instead of the internal one

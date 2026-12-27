@@ -40,6 +40,8 @@ internal partial class ReservoirGenerator
         public double MaxDepth = 1000;
         public double MinQuantity = 50000;
         public double MaxQuantity = 2500000;
+        // days on Kerbin to grow from 10% to 90%, 0 for never
+        public double RecoveryDays = KethaneField.DefaultRecoveryDays;
 
         public FieldType(ConfigNode node)
         {
@@ -59,6 +61,7 @@ internal partial class ReservoirGenerator
             MaxDepth = other.MaxDepth;
             MinQuantity = other.MinQuantity;
             MaxQuantity = other.MaxQuantity;
+            RecoveryDays = other.RecoveryDays;
             Load(node);
         }
 
@@ -84,6 +87,7 @@ internal partial class ReservoirGenerator
             MaxDepth = Misc.Parse(node.GetValue("MaxDepth"), MaxDepth);
             MinQuantity = Misc.Parse(node.GetValue("MinQuantity"), MinQuantity);
             MaxQuantity = Misc.Parse(node.GetValue("MaxQuantity"), MaxQuantity);
+            RecoveryDays = Misc.Parse(node.GetValue("RecoveryDays"), RecoveryDays);
         }
     }
 

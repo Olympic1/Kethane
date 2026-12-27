@@ -63,15 +63,16 @@ internal partial class ReservoirGenerator : IResourceGenerator
                     cells.Add(new Cell((uint)(bytes[i] << 8 | bytes[i + 1])));
                 }
                 var quantity = Misc.Parse(fieldNode.GetValue("Quantity"), 0.0);
-                fields.Add(new KethaneField
+                var field = new KethaneField
                 {
                     Type = fieldNode.GetValue("Type"),
                     NameIndex = Math.Max(0, Misc.Parse(fieldNode.GetValue("NameIndex"), 0)),
                     Depth = Misc.Parse(fieldNode.GetValue("Depth"), 0.0),
-                    Quantity = quantity,
                     InitialQuantity = Misc.Parse(fieldNode.GetValue("InitialQuantity"), quantity),
                     Cells = cells.AsReadOnly(),
-                });
+                };
+                field.Load(quantity, Misc.Parse(fieldNode.GetValue("LastTime"), 0.0));
+                fields.Add(field);
             }
             catch (Exception e)
             {

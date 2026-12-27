@@ -13,6 +13,6 @@ public interface IFieldResources
     // null if there is no field in the cell
     KethaneField GetField(Cell cell);
 
-    // the name of the kind of field for the player
+    // the name of the kind of field for the player, null if it has none
     string GetTypeTitle(KethaneField field);
 }

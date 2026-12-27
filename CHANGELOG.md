@@ -8,9 +8,11 @@ Changes that matter to players come first; changes for modders and developers ar
 
 - **Unique fields:** Kethane now comes in shallow pockets, deep reservoirs, seabed fields, polar fields and active springs. Each kind has its own terrain, size, depth and contents, and each field has its own shape and name. The fields are spread over the whole body, and a kind without suitable terrain is rare or missing there. The map shows the name and kind of a scanned field.
 - Only new games get the new fields. An existing game keeps the deposits that it has.
+- **Living fields:** a field grows back after drilling, fastest when it is about half full. An active spring takes about 20 days from 10% to 90%, a deep reservoir 120. The deposits of an existing game also grow back, in 80 days, and get a name.
 
 ### Changed
 
+- The map also shows for the deposits of an existing game how full each one is, instead of how much it holds.
 - The tanks now unlock from small to large, along with the equipment that needs them. In a career a tank may be locked, or have to be bought again.
 
   | Tank | Tech node | Together with |
@@ -49,6 +51,7 @@ Changes that matter to players come first; changes for modders and developers ar
 ### For modders and developers
 
 - `ReservoirGenerator` is a new generator with a `FieldType` node for each kind of field. A `Body` node can change the kinds for one planet or moon, or add its own. Kethane uses it instead of `LegacyResourceGenerator`, which still works; patches for the generator of Kethane need an update.
+- `RecoveryDays` is new, in a `FieldType` or in the `Generator` node of `LegacyResourceGenerator`: the days on Kerbin (of 6 hours) to grow from 10% to 90%. 0 turns growing off. Deposits with `CanReplenish` keep about the same recovery time, but grow in the new way.
 - `IResourceGenerator` and `IBodyResources` are now in the namespace `Kethane.Deposits.Generators`. A plugin with its own generator has to be built again.
 - `OrthogonalIntake` took in 1000 times too much, because it mixed up kilograms and tons. Its flow rates are in m³/s; a part from another mod that uses it needs higher ones.
 - The `volume` of KIntakeAir is now 1000 (was 1): one unit is 1 m³. KSP itself does not use this value.

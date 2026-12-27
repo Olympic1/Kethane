@@ -88,6 +88,6 @@ public partial class MapOverlay
         var data = KethaneData.Current[definition.Resource][body];
         var fields = data.Resources as IFieldResources;
         var field = fields != null && (revealAll || data.IsCellScanned(cell)) ? fields.GetField(cell) : null;
-        if (field != null) { GUILayout.Label(Texts.Format("Map_Field", field.Name, fields.GetTypeTitle(field))); }
+        if (field != null) { GUILayout.Label(Texts.FieldName(fields, field)); }
     }
 }

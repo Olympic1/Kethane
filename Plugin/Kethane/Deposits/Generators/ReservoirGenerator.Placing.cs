@@ -35,14 +35,10 @@ internal partial class ReservoirGenerator
             fields.Add(field);
         }
 
-        // every field on a body has its own name
-        var numbers = Enumerable.Range(0, Math.Max(NameCount, fields.Count)).OrderBy(n => n / NameCount).ThenBy(n => random.Next()).ToList();
-        for (int i = 0; i < fields.Count; i++) { fields[i].NameIndex = numbers[i]; }
+        var names = KethaneField.PickNames(fields.Count, random);
+        for (int i = 0; i < fields.Count; i++) { fields[i].NameIndex = names[i]; }
         return fields;
     }
-
-    // as many as there are names in the English localization
-    internal const int NameCount = 48;
 
     // Follows the weights closely, so that no kind is missing by chance.
     private static List<FieldType> divide(Dictionary<FieldType, int> room, int count, System.Random random)
@@ -103,14 +99,15 @@ internal partial class ReservoirGenerator
         var size = type.MaxRadius > type.MinRadius ? (radius - type.MinRadius) / (type.MaxRadius - type.MinRadius) : 0.5;
         size *= Math.Min(1, cells.Count / fullSize);
         var quantity = type.MinQuantity + (type.MaxQuantity - type.MinQuantity) * (size + random.NextDouble()) / 2;
-        return new KethaneField
+        var field = new KethaneField
         {
             Type = type.Name,
             Depth = Math.Round(random.Range(type.MinDepth, type.MaxDepth)),
-            Quantity = quantity,
             InitialQuantity = quantity,
             Cells = cells.AsReadOnly(),
         };
+        field.Load(quantity, 0);
+        return field;
     }
 
     // An irregular shape around the middle, that stops where the terrain ends.

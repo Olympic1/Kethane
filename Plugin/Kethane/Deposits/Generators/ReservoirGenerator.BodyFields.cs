@@ -25,6 +25,8 @@ internal partial class ReservoirGenerator
             foreach (var field in fields)
             {
                 foreach (var cell in field.Cells) { byCell[cell.Index] = field; }
+                var type = settings.Types.Find(t => t.Name == field.Type);
+                field.RecoveryTime = (type != null ? type.RecoveryDays : KethaneField.DefaultRecoveryDays) * KethaneField.Day;
             }
             // for the colours in the map
             MaxQuantity = fields.Select(f => f.InitialQuantity).Concat(settings.Types.Select(t => t.MaxQuantity)).DefaultIfEmpty(1).Max();
@@ -61,10 +63,7 @@ internal partial class ReservoirGenerator
         public double Extract(Cell cell, double amount)
         {
             var field = GetField(cell);
-            if (field == null) { return 0; }
-            var taken = Math.Min(field.Quantity, Math.Max(0, amount));
-            field.Quantity -= taken;
-            return taken;
+            return field != null ? field.Extract(amount) : 0;
         }
 
         public ConfigNode Save()
@@ -74,6 +73,7 @@ internal partial class ReservoirGenerator
             node.AddValue("Fields", fields.Count);
             foreach (var field in fields)
             {
+                field.StartClock();
                 var bytes = new byte[field.Cells.Count * 2];
                 for (int i = 0; i < field.Cells.Count; i++)
                 {
@@ -85,7 +85,8 @@ internal partial class ReservoirGenerator
                 fieldNode.AddValue("Type", field.Type);
                 fieldNode.AddValue("NameIndex", field.NameIndex);
                 fieldNode.AddValue("Depth", field.Depth.ToString(CultureInfo.InvariantCulture));
-                fieldNode.AddValue("Quantity", field.Quantity.ToString("G17", CultureInfo.InvariantCulture));
+                fieldNode.AddValue("Quantity", field.LastQuantity.ToString("G17", CultureInfo.InvariantCulture));
+                fieldNode.AddValue("LastTime", field.LastTime.ToString("G17", CultureInfo.InvariantCulture));
                 fieldNode.AddValue("InitialQuantity", field.InitialQuantity.ToString("G17", CultureInfo.InvariantCulture));
                 fieldNode.AddValue("Cells", Misc.ToBase64String(bytes));
             }
