@@ -61,10 +61,11 @@ public class StoryPage
         return IsInPlayStyle && conditions.All(c => c.IsMet(logbook));
     }
 
-    // with who wrote it
-    public string GetSignedText()
+    // with who wrote it, and the names of the place where it was found
+    public string GetSignedText(FoundPage found)
     {
-        return Author != null ? Text + "\n\n<i>" + Author + "</i>" : Text;
+        var text = Text.Replace("[Body]", found.GetBodyInText()).Replace("[Field]", found.GetFieldInText());
+        return Author != null ? text + "\n\n<i>" + Author + "</i>" : text;
     }
 
     // Where it happened: the last condition that has a place.

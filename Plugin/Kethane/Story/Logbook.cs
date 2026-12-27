@@ -74,20 +74,21 @@ public partial class Logbook
 
     private void findPages()
     {
-        var newPages = new List<StoryPage>();
+        var newPages = new List<FoundPage>();
         foreach (var page in StoryPage.All)
         {
             if (pages.Any(p => p.Name == page.Name) || !page.IsMet(this)) { continue; }
             var place = page.GetPlace(this);
-            pages.Add(new FoundPage
+            var found = new FoundPage
             {
                 Name = page.Name,
                 Time = Planetarium.GetUniversalTime(),
                 Body = place != null ? place.Body : null,
                 Field = place != null ? place.Field : -1,
                 IsNew = true,
-            });
-            newPages.Add(page);
+            };
+            pages.Add(found);
+            newPages.Add(found);
             Log.Info(String.Format("Logbook page found: {0}", page.Name));
         }
         showMessage(newPages);

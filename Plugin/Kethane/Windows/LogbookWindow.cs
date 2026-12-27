@@ -79,7 +79,7 @@ internal static class LogbookWindow
     private static IEnumerable<DialogGUIBase> getRows(Logbook logbook)
     {
         // a page of a mod that has been removed is still in the saved game
-        var pages = logbook.Pages.Select(f => new { Found = f, Page = StoryPage.All.FirstOrDefault(p => p.Name == f.Name) }).Where(p => p.Page != null).ToList();
+        var pages = logbook.Pages.Select(f => new { Found = f, Page = f.Page }).Where(p => p.Page != null).ToList();
         if (pages.Count == 0) { yield return getLabel(Texts.Get("Logbook_Empty")); }
         foreach (var chapter in StoryChapter.Sort(pages.Select(p => p.Page)))
         {
@@ -96,7 +96,7 @@ internal static class LogbookWindow
             {
                 if (!isFirst) { yield return new DialogGUIImage(new Vector2(ListDialog.RowWidth, 2), Vector2.zero, lineColor, Texture2D.whiteTexture); }
                 isFirst = false;
-                yield return getLabel("<b>" + page.Page.Title + "</b>" + (page.Found.IsNew ? "  " + newColor + "<b>" + Texts.Get("Logbook_New") + "</b></color>" : "") + "\n<color=#a0a0a0>" + getPlace(page.Found) + "</color>\n\n" + page.Page.GetSignedText());
+                yield return getLabel("<b>" + page.Page.Title + "</b>" + (page.Found.IsNew ? "  " + newColor + "<b>" + Texts.Get("Logbook_New") + "</b></color>" : "") + "\n<color=#a0a0a0>" + getPlace(page.Found) + "</color>\n\n" + page.Page.GetSignedText(page.Found));
             }
         }
     }
@@ -110,9 +110,8 @@ internal static class LogbookWindow
     private static string getPlace(FoundPage page)
     {
         var date = KSPUtil.PrintDateCompact(page.Time, false);
-        var body = page.Body != null ? FlightGlobals.Bodies.FirstOrDefault(b => b.name == page.Body) : null;
-        if (body == null) { return date; }
-        var place = body.displayName.LocalizeRemoveGender();
+        var place = page.BodyName;
+        if (place == null) { return date; }
         return page.Field < 0 ? Texts.Format("Logbook_Place", date, place) : Texts.Format("Logbook_PlaceField", date, place, KethaneField.GetName(page.Field));
     }
 }
