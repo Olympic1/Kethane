@@ -75,13 +75,13 @@ public partial class Logbook
             var kinds = found.Where(f => f.Type != null).Select(f => f.Type).Distinct().Count();
             if (kinds > 0) { report(StoryEvent.KindsFound, resource, kinds, body, null); }
         }
-        // deposits that do not know their cells: slower, but only until the first one
-        else if (GetFact(StoryEvent.FieldFound, resource) == null)
+        // deposits without fields: slower, but only until the first one
+        else if (resources == null && GetFact(StoryEvent.FieldFound, resource) == null)
         {
             foreach (var cell in Cell.AtLevel(KethaneData.GridLevel))
             {
                 if (!data.IsCellScanned(cell) || data.Resources.GetQuantity(cell) == null) { continue; }
-                report(StoryEvent.FieldFound, resource, 1, body, resources != null ? resources.GetField(cell) : null);
+                report(StoryEvent.FieldFound, resource, 1, body, null);
                 break;
             }
         }

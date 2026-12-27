@@ -23,8 +23,21 @@ public partial class KethaneField
     // what it holds when it is full
     public double InitialQuantity { get; internal set; }
 
-    // the first one is the middle; empty for deposits from before there were kinds
-    public IList<Cell> Cells { get; internal set; } = new Cell[0];
+    // for a field with a kind, the first one is the middle
+    public IList<Cell> Cells
+    {
+        get
+        {
+            if (cells == null && FindCells != null) { FindCells(); }
+            return cells ?? (cells = new Cell[0]);
+        }
+        internal set { cells = value; }
+    }
+
+    private IList<Cell> cells;
+
+    // sets the cells when they are first needed, for a generator that takes long to find them
+    internal Action FindCells;
 
     public string Name
     {

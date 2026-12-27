@@ -83,6 +83,8 @@ internal class LegacyResourceGenerator : IResourceGenerator
     {
         private readonly List<Deposit> deposits;
         private readonly int seed;
+        // the field of each cell, found when it is first needed
+        private KethaneField[] byCell;
 
         private static System.Random seedGenerator = new System.Random();
 
@@ -139,6 +141,7 @@ internal class LegacyResourceGenerator : IResourceGenerator
             // not from the random numbers above: that would change the deposits
             var names = KethaneField.PickNames(deposits.Count, new System.Random(seed));
             for (int i = 0; i < deposits.Count; i++) { deposits[i].Field.NameIndex = names[i]; }
+            foreach (var field in Fields) { field.FindCells = findCells; }
 
             MaxQuantity = resource.MaxQuantity;
         }
@@ -147,8 +150,23 @@ internal class LegacyResourceGenerator : IResourceGenerator
 
         public KethaneField GetField(Cell cell)
         {
-            var deposit = getDeposit(cell);
-            return deposit != null ? deposit.Field : null;
+            findCells();
+            return byCell[cell.Index];
+        }
+
+        private void findCells()
+        {
+            if (byCell != null) { return; }
+            byCell = new KethaneField[Cell.CountAtLevel(KethaneData.GridLevel)];
+            var cells = deposits.ToDictionary(d => d.Field, d => new List<Cell>());
+            foreach (var cell in Cell.AtLevel(KethaneData.GridLevel))
+            {
+                var deposit = getDeposit(cell);
+                if (deposit == null) { continue; }
+                byCell[cell.Index] = deposit.Field;
+                cells[deposit.Field].Add(cell);
+            }
+            foreach (var pair in cells) { pair.Key.Cells = pair.Value.AsReadOnly(); }
         }
 
         public string GetTypeTitle(KethaneField field)

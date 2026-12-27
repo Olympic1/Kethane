@@ -314,6 +314,7 @@ public partial class MapOverlay : MonoBehaviour
         {
             refreshCellColors();
         }
+        updateFieldColors();
 
         // no tooltip for what is behind a window, or in free camera, where
         // the mouse is hidden in the middle of the screen
