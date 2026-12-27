@@ -7,10 +7,22 @@ Kethane adds a green gas to Kerbal Space Program that is hidden below the surfac
 ## What you can do
 
 1. **Scan.** Put a detector in a near-polar orbit. It scans a wide track below the vessel, also in time warp and while you are flying something else. The results appear on a hexagonal grid in the map view.
-2. **Drill.** Land on a green cell and deploy a drill. Deposits have a limited size.
+2. **Drill.** Land on a green cell and deploy a drill. Each field has its own name, kind, depth and size. The emptier it gets, the slower you can drill, but it grows back.
 3. **Convert.** Make liquid fuel, oxidizer or monopropellant, with xenon as a byproduct in some parts. Or use the Kethane itself in the generator and the turbine.
 
 Drills and converters make up for lost time when you return to a base. An engineer on board makes them work faster.
+
+Kethane is not just a gas in the ground. The fields react to how you drill, and a small team of Kerbals writes in the **logbook** about what you find.
+
+## Play styles
+
+Choose one in the difficulty settings. You can change it at any time.
+
+| Play style | Fields |
+|---|---|
+| Simple | Always give the same, and always grow back |
+| Standard | Give less when they get empty; drills have three modes |
+| Realistic | As Standard, but a field that you empty at maximum dies for good |
 
 ## Parts
 
@@ -56,6 +68,8 @@ This builds GeodesicGrid, KethaneParticles and Kethane, and installs them with t
 ## For modders
 
 - **Resources:** a `KethaneResource` node defines a resource with its own deposits and colours. See `Resources/Kethane.cfg`.
+- **Fields:** the `ReservoirGenerator` in that node has a `FieldType` node for each kind of field. A `Body` node changes them for one planet or moon.
+- **Logbook:** `KethaneStoryChapter` and `KethaneStoryPage` nodes add chapters and pages. See `Story.cfg`.
 - **Part modules:** `KethaneDetector`, `KethaneExtractor`, `KethaneConverter` and `KethaneGenerator`. The part configs show how to use them.
 - **Translations:** copy the `en-us` nodes in `Localization` and give them the code of your language, such as `de-de`.
 

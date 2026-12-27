@@ -4,10 +4,15 @@ Changes that matter to players come first; changes for modders and developers ar
 
 ## Unreleased
 
+### Before you update an existing save
+
+- Your deposits stay where they are, with what is left in them. They get a name and grow back from now on. Only new games get the new kinds of fields.
+- The tanks and the KE-J65 turbine moved to other tech nodes. In a career they may be locked, or have to be bought again.
+- Vessels in flight keep the tank contents they were launched with. Some parts have a slightly different size: there may be small gaps or overlaps.
+
 ### Added
 
 - **Unique fields:** Kethane now comes in shallow pockets, deep reservoirs, seabed fields, polar fields and active springs. Each kind has its own terrain, size, depth and contents, and each field has its own shape and name. The fields are spread over the whole body, and a kind without suitable terrain is rare or missing there. The map shows the name and kind of a scanned field.
-- Only new games get the new fields. An existing game keeps the deposits that it has.
 - **Living fields:** a field grows back after drilling, fastest when it is about half full. An active spring takes about 20 Kerbin days (of 6 hours) from 10% to 90%, a deep reservoir 120. The deposits of an existing game also grow back, in 80 days, and get a name.
 - **Health and pressure:** the less a field holds, the slower you can drill. The map and the right-click menu of a drill show whether a field is flourishing, stable, stressed or dormant, and how full it is.
 - **Drill modes**, in the right-click menu and with action groups:
