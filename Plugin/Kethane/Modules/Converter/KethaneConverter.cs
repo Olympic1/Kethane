@@ -198,6 +198,9 @@ public partial class KethaneConverter : PartModule, IResourceConsumer
 
     public override void OnFixedUpdate()
     {
+        // first the time that the vessel was away
+        if (KethaneAwayWorker.IsBehind(vessel)) { return; }
+
         resourceActivity.Clear();
         if (!IsEnabled && !AlwaysActive)
         {

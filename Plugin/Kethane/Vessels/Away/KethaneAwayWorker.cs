@@ -28,6 +28,24 @@ public class KethaneAwayWorker : VesselModule
     const float SettleTime = 1;
     float settled;
 
+    // The previous physics step. When time warp ends, the last long step can come together with the new short one.
+    float lastStep;
+
+    // On the ground, the equipment waits until the time away has been made up for. Otherwise the drills would change
+    // the field first, and what it was like when the player left would be lost.
+    internal static bool IsBehind(Vessel vessel)
+    {
+        if (vessel == null || !vessel.LandedOrSplashed) { return false; }
+        var worker = vessel.FindVesselModuleImplementing<KethaneAwayWorker>();
+        return worker != null && (worker.Away > 0 || worker.HasGap(Planetarium.GetUniversalTime() - worker.LastWorked));
+    }
+
+    // 0: a new vessel, or one from before this was there
+    bool HasGap(double gap)
+    {
+        return LastWorked > 0 && gap > 1 + 2 * Math.Max(lastStep, TimeWarp.fixedDeltaTime);
+    }
+
     public override Activation GetActivation()
     {
         return Activation.FlightScene | Activation.LoadedVessels;
@@ -41,12 +59,13 @@ public class KethaneAwayWorker : VesselModule
         }
         double now = Planetarium.GetUniversalTime();
         double gap = now - LastWorked;
-        // 0: a new vessel, or one from before this was there
-        if (LastWorked > 0 && gap > 1 + 2 * TimeWarp.fixedDeltaTime)
+        // the equipment is still waiting: this time also counts
+        if (HasGap(gap) || Away > 0 && gap > 0 && vessel.LandedOrSplashed)
         {
             Away += gap;
         }
         LastWorked = now;
+        lastStep = TimeWarp.fixedDeltaTime;
 
         settled = vessel.packed ? 0 : settled + Time.fixedDeltaTime;
         if (Away > 0 && settled >= SettleTime)
@@ -59,7 +78,7 @@ public class KethaneAwayWorker : VesselModule
 
     void CatchUp(double seconds)
     {
-        var work = new AwayWork();
+        var work = new AwayWork(Planetarium.GetUniversalTime() - seconds);
         foreach (var part in vessel.parts)
         {
             foreach (var module in part.Modules)

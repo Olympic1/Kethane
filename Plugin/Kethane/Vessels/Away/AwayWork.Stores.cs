@@ -26,7 +26,7 @@ internal partial class AwayWork
         public bool IsFull { get { return Amount >= Max - Margin; } }
     }
 
-    internal struct Flow
+    internal class Flow
     {
         public Store Store;
         // per second, negative for what is used
@@ -45,8 +45,16 @@ internal partial class AwayWork
         {
             if (rate != 0)
             {
-                Flows.Add(new Flow { Store = store, Rate = rate, Optional = optional });
+                AddFlow(store, rate, optional);
             }
+        }
+
+        // for a rate that changes on the way
+        public Flow AddFlow(Store store, double rate, bool optional)
+        {
+            var flow = new Flow { Store = store, Rate = rate, Optional = optional };
+            Flows.Add(flow);
+            return flow;
         }
 
         // the speed that all stores allow, leaving out one side of one of them

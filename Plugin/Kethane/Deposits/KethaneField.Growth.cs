@@ -90,6 +90,12 @@ public partial class KethaneField
         return InitialQuantity / (1 + (1 / fill - 1) * Math.Exp(-growthRate * seconds));
     }
 
+    // the growth per second with the given contents
+    internal double GetGrowth(double quantity)
+    {
+        return RecoveryTime > 0 ? getSpeed(getFill(quantity)) * InitialQuantity : 0;
+    }
+
     // How fast it gives its contents, from 0 to 1: less when there is little pressure left.
     internal double GetPressure(double quantity)
     {

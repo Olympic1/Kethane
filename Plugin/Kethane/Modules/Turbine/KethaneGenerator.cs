@@ -102,6 +102,9 @@ public partial class KethaneGenerator : PartModule, IResourceConsumer
 
     public override void OnFixedUpdate()
     {
+        // first the time that the vessel was away
+        if (KethaneAwayWorker.IsBehind(vessel)) { return; }
+
         double amount, maxAmount;
         part.GetConnectedResourceTotals("ElectricCharge", out amount, out maxAmount);
         // no storage at all counts as full, so the generator idles

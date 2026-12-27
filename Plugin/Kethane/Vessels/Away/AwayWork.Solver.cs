@@ -9,8 +9,16 @@ internal partial class AwayWork
 {
     public void Run(double seconds)
     {
+        foreach (var reservoir in reservoirs)
+        {
+            reservoir.Connect(this);
+        }
         for (int i = 0; i < MaxJumps && seconds > 0; i++)
         {
+            foreach (var reservoir in reservoirs)
+            {
+                reservoir.SetRates();
+            }
             FindSpeeds();
             double jump = Math.Min(seconds, untilChange);
             foreach (var store in stores)
@@ -24,9 +32,17 @@ internal partial class AwayWork
                     jump = Math.Min(jump, Math.Max(MinJump, (store.Max - store.Amount) / store.Net));
                 }
             }
+            foreach (var reservoir in reservoirs)
+            {
+                jump = Math.Min(jump, Math.Max(MinJump, reservoir.GetMaxJump()));
+            }
             foreach (var store in stores)
             {
                 store.Amount = Math.Max(0, Math.Min(store.Max, store.Amount + store.Net * jump));
+            }
+            foreach (var reservoir in reservoirs)
+            {
+                reservoir.Advance(jump);
             }
             seconds -= jump;
             untilChange -= jump;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GeodesicGrid;
+using Kethane.Deposits;
 using Kethane.Deposits.Generators;
 using Kethane.Modules.Converter;
 using Kethane.Utilities;
@@ -21,11 +22,20 @@ internal partial class AwayWork
 
     readonly List<Store> stores = new List<Store>();
     readonly List<Process> processes = new List<Process>();
+    readonly List<Reservoir> reservoirs = new List<Reservoir>();
 
     bool sun = true;
     double lightTime = double.PositiveInfinity;
     double darkTime;
     double untilChange = double.PositiveInfinity;
+
+    // when the time away began
+    readonly double startTime;
+
+    public AwayWork(double startTime)
+    {
+        this.startTime = startTime;
+    }
 
     public bool IsEmpty { get { return processes.Count == 0; } }
 
@@ -58,12 +68,25 @@ internal partial class AwayWork
         return store;
     }
 
-    // Drills over the same deposit can be over different cells. The contents are
-    // then exactly the same.
+    // For deposits without fields. Drills over the same one can be over different
+    // cells. The contents are then exactly the same.
     public Store GetDeposit(IBodyResources resources, Cell cell, double quantity)
     {
-        return stores.Find(s => s.Name == null && s.Start == quantity && s.Max == double.PositiveInfinity)
+        return stores.Find(s => s.Name == null && s.Apply != null && s.Start == quantity && s.Max == double.PositiveInfinity)
             ?? AddStore(null, quantity, double.PositiveInfinity, change => -resources.Extract(cell, -change));
+    }
+
+    // A drill in a field, that stops at the given filling. The rate is without the
+    // pressure of the field.
+    public void AddDrill(Process process, KethaneField field, Store store, double rate, double minFill)
+    {
+        var reservoir = reservoirs.Find(r => r.Field == field);
+        if (reservoir == null)
+        {
+            reservoir = new Reservoir(field, startTime);
+            reservoirs.Add(reservoir);
+        }
+        reservoir.AddDrill(process, store, rate, minFill);
     }
 
     readonly Dictionary<HeatSinkAnimator, Store> cooling = new Dictionary<HeatSinkAnimator, Store>();
@@ -113,6 +136,10 @@ internal partial class AwayWork
     // Returns the changes by resource
     public Dictionary<string, double> Apply()
     {
+        foreach (var reservoir in reservoirs)
+        {
+            reservoir.Apply();
+        }
         var changes = new Dictionary<string, double>();
         foreach (var store in stores)
         {

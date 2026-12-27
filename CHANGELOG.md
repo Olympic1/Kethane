@@ -22,6 +22,8 @@ Changes that matter to players come first; changes for modders and developers ar
 
 ### Changed
 
+- The work that was done while you were away also counts with the growth and the pressure of the fields.
+- On the ground, drills, converters and the generator start a moment after you arrive: first they make up for the time that you were away.
 - The map also shows for the deposits of an existing game how full each one is, instead of how much it holds.
 - The tanks now unlock from small to large, along with the equipment that needs them. In a career a tank may be locked, or have to be bought again.
 

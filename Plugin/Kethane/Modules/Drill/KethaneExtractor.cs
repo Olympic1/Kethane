@@ -214,6 +214,8 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         ExtractionRate = 0;
         drillStatus = null;
         if (animator == null || animator.CurrentState != ExtractorState.Deployed || IsStopped) { return; }
+        // first the time that the vessel was away
+        if (KethaneAwayWorker.IsBehind(vessel)) { return; }
 
         RaycastHit hitInfo;
         if (!raycastGround(out hitInfo))
@@ -300,11 +302,21 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         {
             var bodyResources = getBodyResources(resource.Name);
             var deposit = bodyResources != null ? bodyResources.GetQuantity(cell) : null;
-            if (deposit == null || deposit.Value <= 0) { continue; }
+            if (deposit == null) { continue; }
+            var field = getField(bodyResources, cell);
+            if (field == null && deposit.Value <= 0) { continue; }
 
             var process = work.AddProcess();
-            process.Add(work.GetDeposit(bodyResources, cell, deposit.Value), -resource.Rate * speed);
-            process.Add(work.GetStore(part, resource.Name), resource.Rate * speed);
+            var store = work.GetStore(part, resource.Name);
+            if (field != null)
+            {
+                work.AddDrill(process, field, store, resource.Rate * speed, mode.GetMinFill());
+            }
+            else
+            {
+                process.Add(work.GetDeposit(bodyResources, cell, deposit.Value), -resource.Rate * speed);
+                process.Add(store, resource.Rate * speed);
+            }
             if (!CheatOptions.InfiniteElectricity)
             {
                 process.Add(work.GetStore(part, "ElectricCharge"), -PowerConsumption * mode.GetPower() / resources.Count);
