@@ -157,7 +157,7 @@ public partial class KethaneDetector : PartModule, IResourceConsumer
 
         var radius = vessel.mainBody.Radius;
         var width = altitude <= DetectingHeight ? 2 * radius * ScanArea.GetHalfAngle(radius, altitude, FieldOfView) : 0;
-        ScanWidth = Texts.Format("Kilometres", (width / 1000).ToString(width < 10000 ? "F1" : "F0"));
-        BestAltitude = Texts.Format("Kilometres", (ScanArea.GetBestAltitude(radius, DetectingHeight, FieldOfView) / 1000).ToString("F0"));
+        ScanWidth = Texts.Format("Kilometers", (width / 1000).ToString(width < 10000 ? "F1" : "F0"));
+        BestAltitude = Texts.Format("Kilometers", (ScanArea.GetBestAltitude(radius, DetectingHeight, FieldOfView) / 1000).ToString("F0"));
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Kethane.Modules.Detector;
 
 /// <summary>
-/// Turns a detector towards the body below it.
+/// Turns a detector toward the body below it.
 /// </summary>
 public class KethaneDetectorAnimator : PartModule, IDetectorAnimator
 {

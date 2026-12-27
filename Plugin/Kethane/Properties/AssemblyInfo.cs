@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 // Information for this assembly only.
 // Version, company, product, copyright and configuration are global:
-// they come from Directory.Build.props at the root of the repository.
+// they come from Directory.Build.props in the Plugin folder.
 [assembly: AssemblyTitle("Kethane")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyTrademark("")]

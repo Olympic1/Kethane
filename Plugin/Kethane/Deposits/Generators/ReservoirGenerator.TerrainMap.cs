@@ -18,7 +18,7 @@ internal partial class ReservoirGenerator
         // more points than cells: a mountain fits between the middles of two
         private const int HeightLevel = KethaneData.GridLevel + 1;
         private const double Pole = 65;
-        // rise per metre: a small moon may have no flat land at all
+        // rise per meter: a small moon may have no flat land at all
         private const double FlatSlope = 0.05;
         // cells: a lake has no seabed field
         private const int SmallestSea = 60;
@@ -60,7 +60,7 @@ internal partial class ReservoirGenerator
             flat = land[(int)(land.Count * 0.45)];
             hilly = land[(int)(land.Count * 0.65)];
             steep = land[(int)(land.Count * 0.8)];
-            // across the cell and its neighbours
+            // across the cell and its neighbors
             var width = 4 * Math.Sqrt(4 * Math.PI / cells.Count / 2 / Math.Sqrt(3)) * radius;
             flattest = FlatSlope * width;
         }

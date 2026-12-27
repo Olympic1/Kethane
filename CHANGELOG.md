@@ -95,7 +95,7 @@ By Olympic1, 2026. For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 - **KE-C190 converter:** makes rocket fuel at a lower rate, from 40 Kethane/s (was 215) and 80 electric charge/s (was 165). Air no longer cools it about 100 times too much: it runs at about 54% of its full speed on Duna, as in space, at 80% at sea level on Laythe, and almost at full speed at sea level on Kerbin.
 - **KE-G35 generator:** its fan now turns fast in air like that of Kerbin and Laythe, where it almost stood still. In air the generator burns more Kethane than before, but still less than in space: 0.33/s at sea level on Kerbin (was 0.25), and about 0.5/s on Duna (was 0.25). It gives the same power.
 - **KE-J65 turbine:**
-  - Thrust depends on speed and air density. It is much weaker in thin air, and fades out towards Mach 3.
+  - Thrust depends on speed and air density. It is much weaker in thin air, and fades out toward Mach 3.
   - It burns about four times as much Kethane at full thrust. Intake air used to count as fuel, which made it far too efficient.
   - The air intake takes more at higher speed, like the stock intakes. The engine no longer cuts out because it gets too little air at high speed, and can start again without slowing down first. It still works without oxygen, but no longer under water.
   - It makes 5 electric charge per second at full thrust, like the stock Whiplash (was 1.8).
@@ -167,7 +167,7 @@ By Olympic1, 2026. For KSP 1.8 to 1.12.5, all changes since 0.11.0.
 - `KethaneDetector` has a new field `FieldOfView`, in degrees. Detectors without it only scan the cell right below them, as before.
 - `KethaneExtractor` and `KethaneConverter` have a new field `SpecialistBonus`: the extra speed per engineer level, 0.05 by default. Set it to 0 to turn the bonus off.
 - The texts are in `GameData/Kethane/Localization`. To add a language, copy the `en-us` node and give it the code of a language that KSP supports, such as `de-de`.
-- All parts use `MODEL` nodes with `rescaleFactor = 1`, and their attach nodes are in metres. Some parts have a slightly different size, see "Size and attachment".
+- All parts use `MODEL` nodes with `rescaleFactor = 1`, and their attach nodes are in meters. Some parts have a slightly different size, see "Size and attachment".
 - `KethaneDetectorAnimator` no longer needs `PartTransform`: it finds `BaseTransform` anywhere in the model.
 - The turbine uses `ModuleEnginesFX` instead of `ModuleEngines`; patches for it may need an update.
 - The drills use the emitter format of the new particle system. Several particle settings that were ignored or mixed up now work, including `lifetimeLoss`, `size` and `outside`.

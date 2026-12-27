@@ -22,7 +22,7 @@ Choose one in the difficulty settings. You can change it at any time.
 |---|---|
 | Simple | Always give the same, and always grow back |
 | Standard | Give less when they get empty; drills have three modes |
-| Realistic | As Standard, but a field that you empty at maximum dies for good |
+| Realistic | Like Standard, but a field that you empty at maximum dies for good |
 
 ## Parts
 
@@ -67,7 +67,7 @@ This builds GeodesicGrid, KethaneParticles and Kethane, and installs them with t
 
 ## For modders
 
-- **Resources:** a `KethaneResource` node defines a resource with its own deposits and colours. See `Resources/Kethane.cfg`.
+- **Resources:** a `KethaneResource` node defines a resource with its own deposits and colors. See `Resources/Kethane.cfg`.
 - **Fields:** the `ReservoirGenerator` in that node has a `FieldType` node for each kind of field. A `Body` node changes them for one planet or moon.
 - **Logbook:** `KethaneStoryChapter` and `KethaneStoryPage` nodes add chapters and pages. See `Story.cfg`.
 - **Part modules:** `KethaneDetector`, `KethaneExtractor`, `KethaneConverter` and `KethaneGenerator`. The part configs show how to use them.

@@ -28,7 +28,7 @@ internal partial class ReservoirGenerator
                 var type = settings.Types.Find(t => t.Name == field.Type);
                 field.RecoveryTime = (type != null ? type.RecoveryDays : KethaneField.DefaultRecoveryDays) * KethaneField.Day;
             }
-            // for the colours in the map
+            // for the colors in the map
             MaxQuantity = fields.Select(f => f.InitialQuantity).Concat(settings.Types.Select(t => t.MaxQuantity)).DefaultIfEmpty(1).Max();
         }
 

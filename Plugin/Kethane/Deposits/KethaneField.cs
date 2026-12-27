@@ -17,7 +17,7 @@ public partial class KethaneField
     // which of the names in the localization, so that it can be translated
     public int NameIndex { get; internal set; }
 
-    // metres below the surface, 0 if unknown
+    // meters below the surface, 0 if unknown
     public double Depth { get; internal set; }
 
     // what it holds when it is full

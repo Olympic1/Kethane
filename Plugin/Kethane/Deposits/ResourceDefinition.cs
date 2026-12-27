@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Kethane.Deposits;
 
 /// <summary>
-/// A KethaneResource node: the resource, its colours in the map and its generator.
+/// A KethaneResource node: the resource, its colors in the map and its generator.
 /// </summary>
 public class ResourceDefinition
 {

@@ -118,7 +118,7 @@ internal class LegacyResourceGenerator : IResourceGenerator
 
             if (resource.CanReplenish)
             {
-                // generated separately to allow updating older saves without messing with their deposites due to changes in the RNG sequence.
+                // generated separately to allow updating older saves without messing with their deposits due to changes in the RNG sequence.
                 for (int i = 0; i < deposits.Count; i++)
                 {
                     // MinHalfLife and MaxHalfLife are specified in hours

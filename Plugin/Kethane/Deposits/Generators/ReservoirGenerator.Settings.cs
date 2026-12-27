@@ -35,7 +35,7 @@ internal partial class ReservoirGenerator
         // degrees, seen from the middle of the body
         public double MinRadius = 5;
         public double MaxRadius = 10;
-        // metres
+        // meters
         public double MinDepth = 100;
         public double MaxDepth = 1000;
         public double MinQuantity = 50000;

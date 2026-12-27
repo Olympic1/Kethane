@@ -27,10 +27,10 @@ public partial class KethaneVesselScanner
         double now = Planetarium.GetUniversalTime();
         // about how far the vessel moved over the ground, in radians
         double distance = Math.Max(body.Radius, vessel.orbit.getRelativePositionAtUT(now).magnitude);
-        double travelled = seconds * (vessel.orbit.getOrbitalVelocityAtUT(now).magnitude / distance + Math.Abs(TurnRate(body)));
+        double traveled = seconds * (vessel.orbit.getOrbitalVelocityAtUT(now).magnitude / distance + Math.Abs(TurnRate(body)));
         // overlap the looks, so that the edges of the track are straight
         double spacing = Math.Max(halfAngle * 0.5, Math.PI / 180);
-        int looks = (int)Math.Min(MaxLooks, Math.Ceiling(travelled / spacing));
+        int looks = (int)Math.Min(MaxLooks, Math.Ceiling(traveled / spacing));
         looks = Math.Max(1, looks);
         for (int i = 0; i < looks; i++)
         {
@@ -60,7 +60,7 @@ public partial class KethaneVesselScanner
     }
 
     // The body was turned less far to the east before, so the same place in the
-    // sky was above a place further east.
+    // sky was above a place farther east.
     static Vector3 TurnBack(Vector3 direction, double angle)
     {
         float sin = (float)Math.Sin(angle);

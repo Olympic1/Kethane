@@ -9,7 +9,7 @@ namespace Kethane.Vessels.Scanning;
 
 /// <summary>
 /// The part of a body that a detector sees: a circle around the point below it. All angles are measured at the
-/// centre of the body, unless they are the detector's own field of view.
+/// center of the body, unless they are the detector's own field of view.
 /// </summary>
 internal static class ScanArea
 {
@@ -63,8 +63,8 @@ internal static class ScanArea
         return high;
     }
 
-    // The cell in the given direction (from the centre of the body, in its own
-    // axes), and all cells with their centre inside the circle around it.
+    // The cell in the given direction (from the center of the body, in its own
+    // axes), and all cells with their center inside the circle around it.
     public static void Find(Vector3 direction, double halfAngle, List<Cell> cells)
     {
         if (positions == null)

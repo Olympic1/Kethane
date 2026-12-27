@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Kethane.Windows.Map;
 
 /// <remarks>
-/// The colours of the cells.
+/// The colors of the cells.
 /// </remarks>
 public partial class MapOverlay
 {
