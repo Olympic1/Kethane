@@ -9,6 +9,22 @@ Changes that matter to players come first; changes for modders and developers ar
 - **Unique fields:** Kethane now comes in shallow pockets, deep reservoirs, seabed fields, polar fields and active springs. Each kind has its own terrain, size, depth and contents, and each field has its own shape and name. The fields are spread over the whole body, and a kind without suitable terrain is rare or missing there. The map shows the name and kind of a scanned field.
 - Only new games get the new fields. An existing game keeps the deposits that it has.
 
+### Changed
+
+- The KE-TL tanks are now 2.5 m wide, like the stock parts (was 2.58 m), and 3% shorter. On vessels that already exist there may be a small gap above and below the tank.
+- The KE-TM30 tank is now exactly 1.25 m wide (was 1.245 m), and no longer sinks into the part that you attach its side to.
+- Five of the tanks hold less Kethane, to match their size like the stock tanks do. The larger the tank, the more it holds for its size.
+
+  | Tank | Kethane | Mass (t) | Cost |
+  |---|---|---|---|
+  | KE-TM30 | 1000 → 840 | 0.25 → 0.21 | 400 |
+  | KE-TL10 | 1500 → 1360 | 0.375 → 0.34 | 600 → 500 |
+  | KE-TL20 | 3800 → 3600 | 0.95 → 0.9 | 1400 → 1300 |
+  | KE-TL40 | 7000 → 6600 | 1.75 → 1.65 | 2600 → 2300 |
+  | KE-TL80 | 14000 → 13200 | 3.5 → 3.3 | 5000 → 4450 |
+
+  Vessels in flight keep the tank contents they were launched with.
+
 ### For modders and developers
 
 - `ReservoirGenerator` is a new generator with a `FieldType` node for each kind of field. A `Body` node can change the kinds for one planet or moon, or add its own. Kethane uses it instead of `LegacyResourceGenerator`, which still works; patches for the generator of Kethane need an update.
