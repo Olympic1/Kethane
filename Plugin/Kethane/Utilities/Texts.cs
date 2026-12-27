@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Kethane.Deposits;
 using Kethane.Deposits.Generators;
 using KSP.Localization;
@@ -86,7 +87,10 @@ internal static class Texts
     // with the two largest units, such as days and hours, and at least a minute
     public static string Duration(double seconds)
     {
-        return KSPUtil.PrintDateDeltaCompact(Math.Max(60, seconds), true, false, 2, true);
+        // only KSP 1.12 can leave out the others itself
+        const string separator = ", ";
+        var units = KSPUtil.PrintDateDeltaCompact(Math.Max(60, seconds), true, false).Split(new[] { separator }, StringSplitOptions.None);
+        return String.Join(separator, units.Take(2).ToArray());
     }
 
     // the name for the player, instead of the internal one

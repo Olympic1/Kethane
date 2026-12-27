@@ -36,7 +36,8 @@ public class KethaneAwayWorker : VesselModule
     internal static bool IsBehind(Vessel vessel)
     {
         if (vessel == null || !vessel.LandedOrSplashed) { return false; }
-        var worker = vessel.FindVesselModuleImplementing<KethaneAwayWorker>();
+        // KSP 1.8 and 1.9 have no FindVesselModuleImplementing
+        var worker = vessel.vesselModules.OfType<KethaneAwayWorker>().FirstOrDefault();
         return worker != null && (worker.Away > 0 || worker.HasGap(Planetarium.GetUniversalTime() - worker.LastWorked));
     }
 
