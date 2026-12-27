@@ -68,7 +68,8 @@ public partial class MapOverlay
             if (revealAll || KethaneData.Current[definition.Resource][body].IsCellScanned(cell))
             {
                 var deposit = KethaneData.Current[definition.Resource][body].Resources.GetQuantity(cell);
-                GUILayout.Label(deposit != null ? String.Format("{0:N1}", deposit.Value) : Texts.Get("Map_None"));
+                var field = getField(definition, cell);
+                GUILayout.Label(field != null ? Texts.FieldAmount(field) : deposit != null ? String.Format("{0:N1}", deposit.Value) : Texts.Get("Map_None"));
             }
             else
             {
@@ -82,14 +83,23 @@ public partial class MapOverlay
         GUILayout.EndVertical();
     }
 
-    // the name, kind and health of the field under the mouse, for generators that have them
-    private void showField(ResourceDefinition definition, Cell cell)
+    // null if the player does not know of one there
+    private KethaneField getField(ResourceDefinition definition, Cell cell)
     {
         var data = KethaneData.Current[definition.Resource][body];
         var fields = data.Resources as IFieldResources;
-        var field = fields != null && (revealAll || data.IsCellScanned(cell)) ? fields.GetField(cell) : null;
+        return fields != null && (revealAll || data.IsCellScanned(cell)) ? fields.GetField(cell) : null;
+    }
+
+    // more about the field under the mouse, for generators that have them
+    private void showField(ResourceDefinition definition, Cell cell)
+    {
+        var field = getField(definition, cell);
         if (field == null) { return; }
-        GUILayout.Label(Texts.FieldName(fields, field));
+        GUILayout.Label(Texts.FieldName((IFieldResources)KethaneData.Current[definition.Resource][body].Resources, field));
         GUILayout.Label(Texts.FieldHealth(field));
+        if (field.Depth > 0) { GUILayout.Label(Texts.Format("Map_Depth", field.Depth.ToString("N0"))); }
+        var recovery = Texts.FieldRecovery(field);
+        if (recovery != null) { GUILayout.Label(recovery); }
     }
 }

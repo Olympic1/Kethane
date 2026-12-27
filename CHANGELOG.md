@@ -19,7 +19,7 @@ Changes that matter to players come first; changes for modders and developers ar
   | Maximum | 130% | 200% | nothing |
 
   At its limit a drill only takes what grows back, and uses less power.
-- While the map is open, the colors follow the contents of the fields.
+- **More about each field:** under the mouse, the map also shows what a field holds when it is full, how deep it is and how long it takes to recover. While the map is open, the colors follow the contents of the fields.
 - **Play style** in the difficulty settings, which you can change at any time:
   - Simple: scan, find and drill, without pressure or drill modes.
   - Standard: the default, also for existing games.

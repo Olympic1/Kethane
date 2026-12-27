@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Kethane.Deposits;
 using Kethane.Deposits.Generators;
@@ -50,6 +51,42 @@ internal static class Texts
         if (field.IsDead) { return Get("Health_Dead"); }
         var fill = field.Fill.ToString("P0");
         return KethaneParameters.CurrentStyle == PlayStyle.Simple ? fill : Format("Map_Health", Get("Health_" + field.Health), fill);
+    }
+
+    // what it holds, and what it holds when it is full
+    public static string FieldAmount(KethaneField field)
+    {
+        return Format("Map_Amount", field.Quantity.ToString("N0"), field.InitialQuantity.ToString("N0"));
+    }
+
+    // When it is better, null if that is not known: it does not grow, or a drill is working in it.
+    public static string FieldRecovery(KethaneField field)
+    {
+        if (field.IsDrilled) { return null; }
+        double seconds;
+        string text;
+        if (KethaneParameters.CurrentStyle == PlayStyle.Simple)
+        {
+            // it never gets there completely
+            const double full = 0.99;
+            seconds = field.GetTimeUntil(full);
+            text = Get("Map_Full");
+        }
+        else
+        {
+            FieldHealth health;
+            double fill;
+            if (!field.GetNextHealth(out health, out fill)) { return null; }
+            seconds = field.GetTimeUntil(fill);
+            text = Get("Health_" + health);
+        }
+        return seconds > 0 && !double.IsInfinity(seconds) ? Format("Map_Recovery", text, Duration(seconds)) : null;
+    }
+
+    // with the two largest units, such as days and hours, and at least a minute
+    public static string Duration(double seconds)
+    {
+        return KSPUtil.PrintDateDeltaCompact(Math.Max(60, seconds), true, false, 2, true);
     }
 
     // the name for the player, instead of the internal one

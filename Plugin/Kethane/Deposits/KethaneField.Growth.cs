@@ -115,6 +115,37 @@ public partial class KethaneField
         return InitialQuantity / (1 + (1 / fill - 1) * Math.Exp(-growthRate * seconds));
     }
 
+    // it gave something in the last moments
+    internal bool IsDrilled
+    {
+        get { return LastTime > 0 && getTime() - LastTime < 1 + 2 * TimeWarp.fixedDeltaTime; }
+    }
+
+    // the next better kind of health and the filling where that begins, false for a field that has nothing to gain
+    internal bool GetNextHealth(out FieldHealth health, out double fill)
+    {
+        var now = Fill;
+        health = now < DormantFill - rounding ? FieldHealth.Stressed : now < stressedFill ? FieldHealth.Stable : FieldHealth.Flourishing;
+        fill = now < DormantFill - rounding ? DormantFill : now < stressedFill ? stressedFill : flourishingFill;
+        return !IsDead && now < flourishingFill;
+    }
+
+    // The seconds until it has grown to the given filling, without any drills. Infinity if it never will.
+    internal double GetTimeUntil(double target)
+    {
+        var fill = Fill;
+        if (fill >= target) { return 0; }
+        if (IsDead || RecoveryTime <= 0 || target >= 1) { return double.PositiveInfinity; }
+        double seconds = 0;
+        if (fill < minGrowingFill)
+        {
+            seconds = (Math.Min(target, minGrowingFill) - fill) / getSpeed(fill);
+            if (target <= minGrowingFill) { return seconds; }
+            fill = minGrowingFill;
+        }
+        return seconds + Math.Log(target * (1 - fill) / (fill * (1 - target))) / growthRate;
+    }
+
     // the growth per second with the given contents
     internal double GetGrowth(double quantity)
     {
