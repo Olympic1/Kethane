@@ -38,6 +38,7 @@ public partial class MapOverlay : MonoBehaviour
     private const ApplicationLauncher.AppScenes buttonScenes = ApplicationLauncher.AppScenes.MAPVIEW | ApplicationLauncher.AppScenes.TRACKSTATION;
 
     private static readonly Color32 colorEmpty = Misc.Parse(SettingsManager.GetValue("ColorEmpty"), new Color32(128, 128, 128, 192));
+    private static readonly Color32 colorDead = Misc.Parse(SettingsManager.GetValue("ColorDead"), new Color32(56, 52, 48, 224));
     private static readonly Color32 colorUnknown = Misc.Parse(SettingsManager.GetValue("ColorUnknown"), new Color32(0, 0, 0, 128));
     private static readonly bool debugEnabled = Misc.Parse(SettingsManager.GetValue("Debug"), false);
 

@@ -49,6 +49,7 @@ public partial class MapOverlay
             var ratio = (float)(deposit.Value / bodyResources.Resources.MaxQuantity);
             var fields = bodyResources.Resources as IFieldResources;
             var field = fields != null ? fields.GetField(cell) : null;
+            if (field != null && field.IsDead) { return colorDead; }
             if (field != null && field.InitialQuantity > 0)
             {
                 // Mostly how full it is: a small field that is full would

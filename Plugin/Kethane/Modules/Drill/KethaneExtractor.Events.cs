@@ -107,6 +107,7 @@ public partial class KethaneExtractor
         }
     }
 
+    // The player can change the play style at any time.
     private void updateMode()
     {
         if (Mode != shownMode)
@@ -114,6 +115,11 @@ public partial class KethaneExtractor
             shownMode = Mode;
             showMode();
         }
+
+        var show = KethaneParameters.CurrentStyle != PlayStyle.Simple;
+        if (Fields["Mode"].guiActive == show) { return; }
+        Fields["Mode"].guiActive = Fields["Mode"].guiActiveEditor = show;
+        MonoUtilities.RefreshPartContextWindow(part);
     }
 
     private string shownMode;

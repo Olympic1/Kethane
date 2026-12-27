@@ -44,10 +44,12 @@ internal static class Texts
         return type != null ? Format("Map_Field", field.Name, type) : field.Name;
     }
 
-    // with how full it is
+    // with how full it is; only that in the simple play style
     public static string FieldHealth(KethaneField field)
     {
-        return Format("Map_Health", Get("Health_" + field.Health), field.Fill.ToString("P0"));
+        if (field.IsDead) { return Get("Health_Dead"); }
+        var fill = field.Fill.ToString("P0");
+        return KethaneParameters.CurrentStyle == PlayStyle.Simple ? fill : Format("Map_Health", Get("Health_" + field.Health), fill);
     }
 
     // the name for the player, instead of the internal one

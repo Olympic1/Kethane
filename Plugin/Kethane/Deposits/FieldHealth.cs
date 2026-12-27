@@ -9,4 +9,6 @@ public enum FieldHealth
     Stable,
     Stressed,
     Dormant,
+    // only in the realistic play style
+    Dead,
 }

@@ -132,7 +132,8 @@ internal class LegacyResourceGenerator : IResourceGenerator
                 var split = depositValues[i].Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
                 deposits[i].Field.Load(
                     Misc.Parse(split[0], deposits[i].Field.InitialQuantity),
-                    split.Length >= 2 ? Misc.Parse(split[1], 0.0) : 0);
+                    split.Length >= 2 ? Misc.Parse(split[1], 0.0) : 0,
+                    split.Length >= 3 && Misc.Parse(split[2], false));
             }
 
             // not from the random numbers above: that would change the deposits
@@ -186,7 +187,8 @@ internal class LegacyResourceGenerator : IResourceGenerator
             foreach (var field in Fields)
             {
                 field.StartClock();
-                node.AddValue("Deposit", String.Format(CultureInfo.InvariantCulture, "{0:G17},{1:G17}", field.LastQuantity, field.LastTime));
+                var values = String.Format(CultureInfo.InvariantCulture, "{0:G17},{1:G17}", field.LastQuantity, field.LastTime);
+                node.AddValue("Deposit", field.HasDied ? values + ",True" : values);
             }
             return node;
         }
@@ -201,7 +203,7 @@ internal class LegacyResourceGenerator : IResourceGenerator
         {
             Shape = shape;
             Field = new KethaneField { InitialQuantity = quantity };
-            Field.Load(quantity, 0);
+            Field.Load(quantity, 0, false);
         }
 
         public static Deposit Generate(Vector2 Pos, float radius, System.Random random, GeneratorConfiguration resource)

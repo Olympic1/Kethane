@@ -192,6 +192,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         if (!HighLogic.LoadedSceneIsFlight) { return; }
 
         updateField(deployed);
+        showWarnings();
 
         RaycastHit hitInfo = default(RaycastHit);
         var hit = !retracted && !canStart && raycastGround(out hitInfo);
@@ -229,6 +230,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         var cell = getCellUnder();
 
         work.Clear();
+        KethaneField deadField = null;
         foreach (var resource in resources)
         {
             var bodyResources = getBodyResources(resource.Name);
@@ -236,6 +238,11 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             if (quantity == null) { continue; }
 
             var field = getField(bodyResources, cell);
+            if (field != null && field.IsDead)
+            {
+                deadField = field;
+                continue;
+            }
             // an empty field still grows, other deposits do not
             if (field == null && quantity.Value <= 0) { continue; }
 
@@ -243,7 +250,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             if (field != null)
             {
                 item.Wanted *= field.GetPressure(quantity.Value);
-                item.Available = Math.Max(0, quantity.Value - mode.GetMinFill() * field.InitialQuantity);
+                item.Available = Math.Max(0, quantity.Value - getMinFill(field, mode) * field.InitialQuantity);
                 // only a rounding error, after another drill took what had grown
                 if (item.Available < 1e-4 * item.Wanted) { item.Available = 0; }
             }
@@ -261,13 +268,15 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             var amount = Math.Min(item.Wanted * energyRatio, item.Available);
             var taken = amount > 0 ? item.Resources.Extract(cell, -this.part.RequestResource(item.Name, -amount)) : 0;
             extracted += taken;
+            if (item.Field != null && mode.CanKill()) { checkDying(item.Field, taken > 0); }
         }
 
         ExtractionRate = (float)(extracted / TimeWarp.fixedDeltaTime);
-        drillStatus = work.Count == 0 ? Texts.Get("Drill_NoDeposit")
+        drillStatus = work.Count == 0 ? Texts.Get(deadField != null ? "Drill_FieldDead" : "Drill_NoDeposit")
             : energyRatio <= 0 ? Texts.Get("NoPower")
             : extracted <= 0 && work.Any(w => w.Available > 0) ? Texts.Get("Drill_TanksFull")
-            : load < 0.999 ? Texts.Get(work.Any(w => w.Field != null && w.Field.Fill < mode.GetMinFill() - 0.001) ? "Drill_Recovering" : "Drill_Following")
+            : load < 0.999 ? Texts.Get(work.Any(w => w.Field != null && w.Field.Fill < getMinFill(w.Field, mode) - 0.001) ? "Drill_Recovering" : "Drill_Following")
+            : mode.CanKill() && work.Any(w => w.Field != null && w.Field.Fill < KethaneField.DormantFill) ? Texts.Get("Drill_Dying")
             : Texts.Get("Drill_Drilling");
     }
 
@@ -282,6 +291,60 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
     }
 
     private readonly List<DrillWork> work = new List<DrillWork>();
+
+    // Also in time warp, a field stays above the border until the player has been warned.
+    private static double getMinFill(KethaneField field, DrillMode mode)
+    {
+        return mode.CanKill() && !field.IsWarned ? KethaneField.DormantFill : mode.GetMinFill();
+    }
+
+    // Update tells the player about these: stopping time warp in the middle of a step would upset the time.
+    private KethaneField dyingField;
+    private KethaneField diedField;
+
+    // A field that was almost empty before it could die first recovers a bit. Otherwise it would die right after the
+    // warning.
+    private const double minWarningFill = 2 * KethaneField.DeathFill;
+
+    private void checkDying(KethaneField field, bool drilled)
+    {
+        var fill = field.Fill;
+        if (!field.IsWarned)
+        {
+            if (fill >= minWarningFill && fill <= KethaneField.DormantFill + 1e-6) { dyingField = field; }
+        }
+        else if (fill < KethaneField.DeathFill)
+        {
+            if (!drilled) { return; }
+            field.Kill();
+            diedField = field;
+        }
+        // recovered: warn again the next time
+        else if (fill > KethaneField.DormantFill + 0.05)
+        {
+            field.IsWarned = false;
+        }
+    }
+
+    private void showWarnings()
+    {
+        // another drill may have been first
+        if (dyingField != null && !dyingField.IsWarned)
+        {
+            dyingField.IsWarned = true;
+            warn(Texts.Format("Field_Dying", dyingField.Name));
+        }
+        if (diedField != null) { warn(Texts.Format("Field_Died", diedField.Name)); }
+        dyingField = null;
+        diedField = null;
+    }
+
+    private static void warn(string text)
+    {
+        if (TimeWarp.CurrentRateIndex > 0) { TimeWarp.SetRate(0, true); }
+        ScreenMessages.PostScreenMessage(text, 10, ScreenMessageStyle.UPPER_CENTER);
+        Log.Info(text);
+    }
 
     private static KethaneField getField(IBodyResources bodyResources, Cell cell)
     {
@@ -304,13 +367,13 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             var deposit = bodyResources != null ? bodyResources.GetQuantity(cell) : null;
             if (deposit == null) { continue; }
             var field = getField(bodyResources, cell);
-            if (field == null && deposit.Value <= 0) { continue; }
+            if (field != null ? field.IsDead : deposit.Value <= 0) { continue; }
 
             var process = work.AddProcess();
             var store = work.GetStore(part, resource.Name);
             if (field != null)
             {
-                work.AddDrill(process, field, store, resource.Rate * speed, mode.GetMinFill());
+                work.AddDrill(process, field, store, resource.Rate * speed, mode.GetMinFillAway());
             }
             else
             {

@@ -106,7 +106,7 @@ internal partial class ReservoirGenerator
             InitialQuantity = quantity,
             Cells = cells.AsReadOnly(),
         };
-        field.Load(quantity, 0);
+        field.Load(quantity, 0, false);
         return field;
     }
 

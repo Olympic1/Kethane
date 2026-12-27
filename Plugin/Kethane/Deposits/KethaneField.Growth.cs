@@ -1,4 +1,5 @@
 using System;
+using Kethane.Utilities;
 
 namespace Kethane.Deposits;
 
@@ -17,6 +18,9 @@ public partial class KethaneField
     // an emptier field grows as if it is this full, or it would never come back
     private const double minGrowingFill = 0.02;
 
+    // in the realistic play style a field below this is dying
+    internal const double DeathFill = 0.02;
+
     // the borders between the kinds of health
     private const double flourishingFill = 0.75;
     private const double stressedFill = 0.3;
@@ -31,6 +35,18 @@ public partial class KethaneField
     // the contents at the last change, and when that was
     internal double LastQuantity { get; private set; }
     internal double LastTime { get; private set; }
+
+    // Drilled to death. Other play styles than the realistic one ignore this, but it is never forgotten: otherwise a
+    // short time in another play style would bring the field back.
+    internal bool HasDied { get; private set; }
+
+    // the player knows that it is about to die
+    internal bool IsWarned { get; set; }
+
+    public bool IsDead
+    {
+        get { return HasDied && KethaneParameters.CurrentStyle == PlayStyle.Realistic; }
+    }
 
     // the contents now
     public double Quantity
@@ -52,6 +68,7 @@ public partial class KethaneField
     {
         get
         {
+            if (IsDead) { return FieldHealth.Dead; }
             var fill = Fill;
             return fill > flourishingFill ? FieldHealth.Flourishing
                 : fill >= stressedFill ? FieldHealth.Stable
@@ -60,10 +77,11 @@ public partial class KethaneField
         }
     }
 
-    internal void Load(double quantity, double time)
+    internal void Load(double quantity, double time, bool hasDied)
     {
         LastQuantity = quantity;
         LastTime = time;
+        HasDied = hasDied;
     }
 
     // A field without a time (new, or from an older version) starts growing now.
@@ -74,6 +92,7 @@ public partial class KethaneField
 
     internal double GetQuantity(double time)
     {
+        if (IsDead) { return 0; }
         var seconds = time - LastTime;
         var fill = getFill(LastQuantity);
         if (LastTime <= 0 || seconds <= 0 || RecoveryTime <= 0 || InitialQuantity <= 0 || fill >= 1) { return LastQuantity; }
@@ -93,12 +112,13 @@ public partial class KethaneField
     // the growth per second with the given contents
     internal double GetGrowth(double quantity)
     {
-        return RecoveryTime > 0 ? getSpeed(getFill(quantity)) * InitialQuantity : 0;
+        return RecoveryTime > 0 && !IsDead ? getSpeed(getFill(quantity)) * InitialQuantity : 0;
     }
 
     // How fast it gives its contents, from 0 to 1: less when there is little pressure left.
     internal double GetPressure(double quantity)
     {
+        if (KethaneParameters.CurrentStyle == PlayStyle.Simple) { return 1; }
         var fill = getFill(quantity);
         return fill >= flourishingFill ? 1
             : fill >= stressedFill ? 0.7 + 0.3 * (fill - stressedFill) / (flourishingFill - stressedFill)
@@ -116,8 +136,15 @@ public partial class KethaneField
 
     internal void SetQuantity(double quantity)
     {
+        if (IsDead) { return; }
         LastQuantity = Math.Max(0, quantity);
         LastTime = Math.Max(0, getTime());
+    }
+
+    internal void Kill()
+    {
+        SetQuantity(0);
+        HasDied = true;
     }
 
     private double growthRate

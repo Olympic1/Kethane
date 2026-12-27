@@ -19,6 +19,10 @@ Changes that matter to players come first; changes for modders and developers ar
   | Maximum | 130% | 200% | nothing |
 
   At its limit a drill only takes what grows back, and uses less power.
+- **Play style** in the difficulty settings, which you can change at any time:
+  - Simple: scan, find and drill, without pressure or drill modes.
+  - Standard: the default, also for existing games.
+  - Realistic: a field that you empty at maximum dies for good. You get a warning first, and it never happens while you are away. In the other play styles such a field still grows, but it is dead again once you return to Realistic.
 
 ### Changed
 
