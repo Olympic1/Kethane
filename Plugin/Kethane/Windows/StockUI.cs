@@ -13,6 +13,9 @@ namespace Kethane.Windows;
 /// </summary>
 internal static class StockUI
 {
+    // the space that a stock dialog keeps free, on the left and right together
+    public const float DialogMargins = 12;
+
     // the metal ring around the ball, relative to the ball itself
     private const float NavBallFrame = 1.25f;
 

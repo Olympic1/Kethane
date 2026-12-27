@@ -15,6 +15,7 @@ internal static class MapWindow
 {
     private const string DialogName = "KethaneMapWindow";
     private const float Width = 260;
+    private const float ContentWidth = Width - StockUI.DialogMargins;
 
     private const string LockName = "KethaneMapWindowLock";
     // Everything in the map that listens to clicks. Not CAMERACONTROLS: that
@@ -56,22 +57,22 @@ internal static class MapWindow
         };
 
         rows.Add(new DialogGUISpace(6));
-        rows.Add(new DialogGUIButton(Texts.Get("Window_Fields"), FieldsWindow.Open, FieldsWindow.CanOpen, Width - 20, 30, false, HighLogic.UISkin.button));
-        rows.Add(new DialogGUIButton(LogbookWindow.GetButtonText, LogbookWindow.Open, LogbookWindow.HasPages, Width - 20, 30, false, HighLogic.UISkin.button));
+        rows.Add(new DialogGUIButton(Texts.Get("Window_Fields"), FieldsWindow.Open, FieldsWindow.CanOpen, ContentWidth, 30, false, HighLogic.UISkin.button));
+        rows.Add(new DialogGUIButton(LogbookWindow.GetButtonText, LogbookWindow.Open, LogbookWindow.HasPages, ContentWidth, 30, false, HighLogic.UISkin.button));
 
         if (MapOverlay.DebugEnabled)
         {
             rows.Add(new DialogGUISpace(6));
             rows.Add(new DialogGUILabel("<b>" + Texts.Get("Window_Debug") + "</b>", true));
             rows.Add(new DialogGUIToggle(() => MapOverlay.RevealAll, Texts.Get("Window_RevealAll"), b => overlay.SetRevealAll(b)));
-            rows.Add(new DialogGUIButton(() => Texts.Format("Window_ResetBody", overlay.BodyName), overlay.ResetBodyData, () => overlay.HasBody, Width - 20, 30, false, HighLogic.UISkin.button));
-            rows.Add(new DialogGUIButton(Texts.Get("Window_ResetConfig"), overlay.ResetGeneratorConfig, () => overlay.HasBody, Width - 20, 30, false, HighLogic.UISkin.button));
-            rows.Add(new DialogGUIButton(() => Texts.Get(MapOverlay.RevealAll ? "Window_ExportAll" : "Window_ExportScanned"), MapOverlay.Export, () => KethaneData.Current != null, Width - 20, 30, false, HighLogic.UISkin.button));
+            rows.Add(new DialogGUIButton(() => Texts.Format("Window_ResetBody", overlay.BodyName), overlay.ResetBodyData, () => overlay.HasBody, ContentWidth, 30, false, HighLogic.UISkin.button));
+            rows.Add(new DialogGUIButton(Texts.Get("Window_ResetConfig"), overlay.ResetGeneratorConfig, () => overlay.HasBody, ContentWidth, 30, false, HighLogic.UISkin.button));
+            rows.Add(new DialogGUIButton(() => Texts.Get(MapOverlay.RevealAll ? "Window_ExportAll" : "Window_ExportScanned"), MapOverlay.Export, () => KethaneData.Current != null, ContentWidth, 30, false, HighLogic.UISkin.button));
         }
 
         rows.Add(new DialogGUISpace(6));
         // dismisses the window, which ends in onClosedByGame below
-        rows.Add(new DialogGUIButton(Texts.Get("Window_Close"), () => { }, Width - 20, 30, true, HighLogic.UISkin.button));
+        rows.Add(new DialogGUIButton(Texts.Get("Window_Close"), () => { }, ContentWidth, 30, true, HighLogic.UISkin.button));
 
         // KSP moves the window to the position given here once its size is
         // known. That is only exact at a UI scale of 100%: see Update.

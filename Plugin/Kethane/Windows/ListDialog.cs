@@ -12,8 +12,9 @@ internal class ListDialog
 {
     private const float width = 460;
     private const float height = 480;
+    public const float ContentWidth = width - StockUI.DialogMargins;
     // without the scroll bar and the margins
-    public const float RowWidth = width - 70;
+    public const float RowWidth = ContentWidth - 34;
 
     private const float buttonHeight = 30;
 
@@ -43,8 +44,8 @@ internal class ListDialog
         var list = new DialogGUIVerticalLayout(10, 100, spacing, new RectOffset(8, 24, 8, 8), TextAnchor.UpperLeft, items.ToArray());
         var parts = new List<DialogGUIBase>();
         if (header != null) { parts.Add(header); }
-        parts.Add(new DialogGUIScrollList(new Vector2(width - 20, height - 80 - (header != null ? buttonHeight + 4 : 0)), false, true, list));
-        parts.Add(new DialogGUIButton(Texts.Get("Window_Close"), () => { }, width - 20, buttonHeight, true, HighLogic.UISkin.button));
+        parts.Add(new DialogGUIScrollList(new Vector2(ContentWidth, height - 80 - (header != null ? buttonHeight + 4 : 0)), false, true, list));
+        parts.Add(new DialogGUIButton(Texts.Get("Window_Close"), () => { }, ContentWidth, buttonHeight, true, HighLogic.UISkin.button));
         var options = new MultiOptionDialog(name, "", title, HighLogic.UISkin, new Rect(0.5f, 0.5f, width, height),
             new DialogGUIVerticalLayout(parts.ToArray()));
         var spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), options, false, HighLogic.UISkin, true);

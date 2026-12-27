@@ -97,7 +97,8 @@ internal static class FieldsWindow
         var kinds = new List<string> { null };
         kinds.AddRange(titles.Keys.OrderBy(k => titles[k]));
 
-        const float width = 215;
+        // next to each other, with the space that KSP puts between them
+        const float width = (ListDialog.ContentWidth - 4) / 2;
         return new DialogGUIHorizontalLayout(
             new DialogGUIButton(() => Texts.Format("Fields_Sort", Texts.Get("Fields_Sort_" + order)), selectNextOrder, () => rows.Count > 1, width, 30, false, HighLogic.UISkin.button),
             new DialogGUIButton(() => Texts.Format("Fields_Kind", kind != null ? titles[kind] : Texts.Get("Fields_Kind_All")), () =>
