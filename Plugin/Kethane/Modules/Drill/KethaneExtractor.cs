@@ -75,6 +75,9 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
     [KSPField(isPersistant = false, guiActive = false, guiName = "#autoLOC_Kethane_Drill_Health", groupName = groupName, groupDisplayName = groupTitle)]
     public string FieldHealth;
 
+    [KSPField(isPersistant = false, guiActive = false, guiName = "#autoLOC_Kethane_Drill_Forecast", groupName = groupName, groupDisplayName = groupTitle)]
+    public string Forecast;
+
     // deployed, but switched off by the player
     [KSPField(isPersistant = true)]
     public bool IsStopped;

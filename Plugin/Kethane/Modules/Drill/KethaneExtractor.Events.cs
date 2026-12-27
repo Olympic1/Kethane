@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Kethane.Deposits;
 using Kethane.Deposits.Generators;
 using Kethane.Utilities;
 
@@ -143,6 +144,7 @@ public partial class KethaneExtractor
         if (deployed && (menus == null || !menus.ItemListContains(part, true))) { return; }
 
         string name = null;
+        KethaneField shownField = null;
         if (deployed)
         {
             var cell = getCellUnder();
@@ -153,11 +155,15 @@ public partial class KethaneExtractor
                 if (field == null) { continue; }
                 name = Texts.FieldName((IFieldResources)bodyResources, field);
                 FieldHealth = Texts.FieldHealth(field);
+                shownField = field;
+                updateForecast(field, resource);
                 break;
             }
         }
         FieldName = name;
-        if (Fields["FieldName"].guiActive == (name != null)) { return; }
+        if (shownField == null) { Forecast = null; }
+        if (Fields["FieldName"].guiActive == (name != null) && Fields["Forecast"].guiActive == (Forecast != null)) { return; }
+        Fields["Forecast"].guiActive = Forecast != null;
         Fields["FieldName"].guiActive = Fields["FieldHealth"].guiActive = name != null;
         MonoUtilities.RefreshPartContextWindow(part);
     }
