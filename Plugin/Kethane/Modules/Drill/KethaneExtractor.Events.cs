@@ -22,6 +22,7 @@ public partial class KethaneExtractor
     [KSPEvent(guiActive = true, guiName = "#autoLOC_Kethane_Drill_Retract", active = false, externalToEVAOnly = true, guiActiveUnfocused = true, unfocusedRange = 1.5f, groupName = groupName, groupDisplayName = groupTitle)]
     public void RetractDrill()
     {
+        IsTesting = false;
         animator.Retract();
     }
 
@@ -162,9 +163,28 @@ public partial class KethaneExtractor
         }
         FieldName = name;
         if (shownField == null) { Forecast = null; }
-        if (Fields["FieldName"].guiActive == (name != null) && Fields["Forecast"].guiActive == (Forecast != null)) { return; }
-        Fields["Forecast"].guiActive = Forecast != null;
-        Fields["FieldName"].guiActive = Fields["FieldHealth"].guiActive = name != null;
-        MonoUtilities.RefreshPartContextWindow(part);
+
+        // the realistic play style tests by itself
+        var canTest = shownField != null && !shownField.IsKnown && KethaneParameters.CurrentStyle == PlayStyle.Standard;
+        if (show("FieldName", name != null) | show("FieldHealth", name != null) | show("Forecast", Forecast != null)
+            | allow("StartTest", canTest && !IsTesting) | allow("StopTest", canTest && IsTesting))
+        {
+            MonoUtilities.RefreshPartContextWindow(part);
+        }
+    }
+
+    // both return whether that is a change
+    private bool show(string field, bool visible)
+    {
+        if (Fields[field].guiActive == visible) { return false; }
+        Fields[field].guiActive = visible;
+        return true;
+    }
+
+    private bool allow(string name, bool active)
+    {
+        if (Events[name].active == active) { return false; }
+        Events[name].active = active;
+        return true;
     }
 }

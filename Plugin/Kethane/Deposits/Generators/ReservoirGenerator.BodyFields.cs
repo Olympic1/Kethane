@@ -88,6 +88,8 @@ internal partial class ReservoirGenerator
                 fieldNode.AddValue("Quantity", field.LastQuantity.ToString("G17", CultureInfo.InvariantCulture));
                 fieldNode.AddValue("LastTime", field.LastTime.ToString("G17", CultureInfo.InvariantCulture));
                 if (field.HasDied) { fieldNode.AddValue("HasDied", true); }
+                fieldNode.AddValue("IsTested", field.IsTested);
+                if (field.TestedTime > 0) { fieldNode.AddValue("TestedTime", field.TestedTime.ToString("G17", CultureInfo.InvariantCulture)); }
                 fieldNode.AddValue("InitialQuantity", field.InitialQuantity.ToString("G17", CultureInfo.InvariantCulture));
                 fieldNode.AddValue("Cells", Misc.ToBase64String(bytes));
             }

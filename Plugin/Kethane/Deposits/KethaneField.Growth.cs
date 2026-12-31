@@ -83,11 +83,15 @@ public partial class KethaneField
         }
     }
 
-    internal void Load(double quantity, double time, bool hasDied)
+    // after InitialQuantity; isTested is null if that was not stored
+    internal void Load(double quantity, double time, bool hasDied, bool? isTested, double testedTime = 0)
     {
         LastQuantity = quantity;
         LastTime = time;
         HasDied = hasDied;
+        IsTested = isTested ?? wasDrilled;
+        // something is left to do, or the test would never end
+        TestedTime = Math.Max(0, Math.Min(TestTime - 1, testedTime));
     }
 
     // A field without a time (new, or from an older version) starts growing now.
@@ -173,15 +177,23 @@ public partial class KethaneField
 
     internal void SetQuantity(double quantity)
     {
+        SetQuantity(quantity, getTime());
+    }
+
+    // the contents at a moment in the past
+    internal void SetQuantity(double quantity, double time)
+    {
         if (IsDead) { return; }
         LastQuantity = Math.Max(0, quantity);
-        LastTime = Math.Max(0, getTime());
+        LastTime = Math.Max(0, time);
     }
 
     internal void Kill()
     {
         SetQuantity(0);
         HasDied = true;
+        // nothing left to find out
+        IsTested = true;
     }
 
     private double growthRate

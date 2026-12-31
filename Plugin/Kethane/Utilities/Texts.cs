@@ -54,9 +54,15 @@ internal static class Texts
         return KethaneParameters.CurrentStyle == PlayStyle.Simple ? fill : Format("Map_Health", Get("Health_" + field.Health), fill);
     }
 
-    // what it holds, and what it holds when it is full
+    // what it holds, and what it holds when it is full; an estimate as long as it is not tested
     public static string FieldAmount(KethaneField field)
     {
+        if (!field.IsKnown)
+        {
+            double low, high;
+            field.GetEstimate(field.Quantity, out low, out high);
+            return Format("Map_Estimate", low.ToString("N0"), high.ToString("N0"));
+        }
         return Format("Map_Amount", field.Quantity.ToString("N0"), field.InitialQuantity.ToString("N0"));
     }
 
@@ -84,12 +90,12 @@ internal static class Texts
         return seconds > 0 && !double.IsInfinity(seconds) ? Format("Map_Recovery", text, Duration(seconds)) : null;
     }
 
-    // with the two largest units, such as days and hours, and at least a minute
-    public static string Duration(double seconds)
+    // with the two largest units, such as days and hours, and at least a minute (or a second)
+    public static string Duration(double seconds, bool withSeconds = false)
     {
         // only KSP 1.12 can leave out the others itself
         const string separator = ", ";
-        var units = KSPUtil.PrintDateDeltaCompact(Math.Max(60, seconds), true, false).Split(new[] { separator }, StringSplitOptions.None);
+        var units = KSPUtil.PrintDateDeltaCompact(Math.Max(withSeconds ? 1 : 60, seconds), true, withSeconds).Split(new[] { separator }, StringSplitOptions.None);
         return String.Join(separator, units.Take(2).ToArray());
     }
 

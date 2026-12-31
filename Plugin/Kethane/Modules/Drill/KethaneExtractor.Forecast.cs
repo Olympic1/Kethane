@@ -30,6 +30,9 @@ public partial class KethaneExtractor
     private string getForecast(KethaneField field, Resource resource)
     {
         if (IsStopped || field.IsDead || field.InitialQuantity <= 0) { return null; }
+        if (needsTest(field)) { return getTestForecast(field, resource.Name); }
+        // the time would give away what it holds
+        if (!field.IsKnown) { return Texts.Get("Drill_Forecast_NotTested"); }
 
         var drills = new List<ForecastDrill>();
         foreach (var drill in vessel.FindPartModulesImplementing<KethaneExtractor>()) { drill.addForecast(drills, field, resource.Name); }
