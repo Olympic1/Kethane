@@ -142,6 +142,12 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         resources = config.GetNodes("Resource").Select(n => new Resource(n)).ToList();
     }
 
+    // per second, without any bonus
+    internal double GetRate(string resourceName)
+    {
+        return resources != null ? resources.Where(r => r.Name == resourceName).Sum(r => (double)r.Rate) : 0;
+    }
+
     private bool canStop()
     {
         return drillAnimator != null && drillAnimator.CurrentState == ExtractorState.Deployed;
@@ -234,6 +240,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         var cell = getCellUnder();
 
         work.Clear();
+        tests.Clear();
         KethaneField deadField = null;
         foreach (var resource in resources)
         {
@@ -245,6 +252,11 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             if (field != null && field.IsDead)
             {
                 deadField = field;
+                continue;
+            }
+            if (needsTest(field))
+            {
+                tests.Add(new DrillWork { Name = resource.Name, Field = field });
                 continue;
             }
             // an empty field still grows, other deposits do not
@@ -261,10 +273,16 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             work.Add(item);
         }
 
+        // done, or not over an unknown field
+        if (tests.Count == 0) { IsTesting = false; }
+
         // a drill that waits for the field to grow also uses less power
-        var load = work.Select(w => w.Wanted > 0 ? Math.Min(1, w.Available / w.Wanted) : 0).DefaultIfEmpty(1).Max();
-        double energyRequest = PowerConsumption * mode.GetPower() * load * TimeWarp.fixedDeltaTime;
+        var load = tests.Count > 0 ? 1 : work.Select(w => w.Wanted > 0 ? Math.Min(1, w.Available / w.Wanted) : 0).DefaultIfEmpty(1).Max();
+        double energyRequest = PowerConsumption * (tests.Count > 0 && work.Count == 0 ? 1 : mode.GetPower()) * load * TimeWarp.fixedDeltaTime;
         double energyRatio = energyRequest > 0 ? this.part.RequestResource("ElectricCharge", energyRequest) / energyRequest : 1;
+
+        updateTestPower(tests.Count > 0 ? energyRatio : 1);
+        foreach (var item in tests) { test(item.Name, item.Field, cell, getTestSpeed() * energyRatio * TimeWarp.fixedDeltaTime); }
 
         double extracted = 0;
         foreach (var item in work)
@@ -277,8 +295,9 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         }
 
         ExtractionRate = (float)(extracted / TimeWarp.fixedDeltaTime);
-        drillStatus = work.Count == 0 ? Texts.Get(deadField != null ? "Drill_FieldDead" : "Drill_NoDeposit")
+        drillStatus = work.Count == 0 && tests.Count == 0 ? Texts.Get(deadField != null ? "Drill_FieldDead" : "Drill_NoDeposit")
             : energyRatio <= 0 ? Texts.Get("NoPower")
+            : tests.Count > 0 ? getTestStatus(tests[0].Field)
             : extracted <= 0 && work.Any(w => w.Available > 0) ? Texts.Get("Drill_TanksFull")
             : load < 0.999 ? Texts.Get(work.Any(w => w.Field != null && w.Field.Fill < getMinFill(w.Field, mode) - 0.001) ? "Drill_Recovering" : "Drill_Following")
             : mode.CanKill() && work.Any(w => w.Field != null && w.Field.Fill < KethaneField.DormantFill) ? Texts.Get("Drill_Dying")
@@ -296,6 +315,8 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
     }
 
     private readonly List<DrillWork> work = new List<DrillWork>();
+    // the fields that have to be tested first
+    private readonly List<DrillWork> tests = new List<DrillWork>();
 
     // Also in time warp, a field stays above the border until the player has been warned.
     private static double getMinFill(KethaneField field, DrillMode mode)
@@ -375,8 +396,13 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             if (field != null ? field.IsDead : deposit.Value <= 0) { continue; }
 
             var process = work.AddProcess();
-            var store = work.GetStore(part, resource.Name);
-            if (field != null)
+            var isTest = needsTest(field);
+            var store = isTest ? null : work.GetStore(part, resource.Name);
+            if (isTest)
+            {
+                addTestWork(work, process, resource.Name, field, cell);
+            }
+            else if (field != null)
             {
                 work.AddDrill(process, field, store, resource.Rate * speed, mode.GetMinFillAway());
             }
@@ -387,7 +413,7 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
             }
             if (!CheatOptions.InfiniteElectricity)
             {
-                process.Add(work.GetStore(part, "ElectricCharge"), -PowerConsumption * mode.GetPower() / resources.Count);
+                process.Add(work.GetStore(part, "ElectricCharge"), -PowerConsumption * (isTest ? 1 : mode.GetPower()) / resources.Count);
             }
         }
     }

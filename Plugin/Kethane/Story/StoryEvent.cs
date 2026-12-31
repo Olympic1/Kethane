@@ -13,12 +13,16 @@ public enum StoryEvent
     FieldFound,
     // the kinds of field that have been scanned on one body, or the fields themselves if they have no kind
     KindsFound,
+    // a test drilling has been completed
+    FieldTested,
     Drilled,
     // a converter used the resource
     Converted,
     // how much a field has lost, from 0 to 1
     FieldDrained,
-    // how much a field has grown since it was last drilled, from 0 to 1
-    FieldRegrown,
+    // the whole days on Kerbin since a field was last drilled, if something has grown back
+    FieldRested,
+    // a field was drilled to death
+    FieldDied,
     KerbalBlended,
 }

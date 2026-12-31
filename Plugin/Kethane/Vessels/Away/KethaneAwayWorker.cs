@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Kethane.Deposits;
 using Kethane.Modules.Converter;
@@ -79,6 +80,21 @@ public class KethaneAwayWorker : VesselModule
 
     void CatchUp(double seconds)
     {
+        var changes = new Dictionary<string, double>();
+        // again after each test of a field
+        for (double left = seconds; left > 0;)
+        {
+            left = Work(left, changes);
+        }
+        if (changes.Count > 0)
+        {
+            ShowChanges(seconds, changes);
+        }
+    }
+
+    // Adds the changes by resource, and returns the seconds that are left.
+    double Work(double seconds, Dictionary<string, double> changes)
+    {
         var work = new AwayWork(Planetarium.GetUniversalTime() - seconds);
         foreach (var part in vessel.parts)
         {
@@ -91,13 +107,22 @@ public class KethaneAwayWorker : VesselModule
         }
         if (work.IsEmpty)
         {
-            return;
+            return 0;
         }
         AddPowerSupply(work);
         SetDaylight(work, seconds);
-        work.Run(seconds);
-        var changes = work.Apply();
+        double left = work.Run(seconds);
+        foreach (var change in work.Apply(Planetarium.GetUniversalTime() - left))
+        {
+            double sum;
+            changes.TryGetValue(change.Key, out sum);
+            changes[change.Key] = sum + change.Value;
+        }
+        return left;
+    }
 
+    void ShowChanges(double seconds, Dictionary<string, double> changes)
+    {
         Log.Info($"{vessel.vesselName} worked for {seconds:F0}s while away: {string.Join(", ", changes.Select(c => $"{c.Key} {c.Value:F1}").ToArray())}");
         var lines = changes.Where(c => c.Key != "ElectricCharge" && Math.Abs(c.Value) >= 0.5)
             .Select(c => Texts.Format("Away_Change", Texts.ResourceName(c.Key), c.Value.ToString("+#,##0;-#,##0"))).ToArray();

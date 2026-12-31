@@ -95,7 +95,7 @@ public partial class MapOverlay
     {
         if (field.IsDead) { return colorDead; }
         // Mostly how full it is: a small field that is full would otherwise look like a large one that is almost empty.
-        var size = Mathf.Sqrt((float)(field.InitialQuantity / bodyResources.Resources.MaxQuantity));
+        var size = Mathf.Sqrt(Mathf.Min(1, (float)(field.GetKnownQuantity(field.InitialQuantity) / bodyResources.Resources.MaxQuantity)));
         return mixColors(definition, Mathf.Clamp01((float)field.Fill) * (0.6f + 0.4f * size));
     }
 

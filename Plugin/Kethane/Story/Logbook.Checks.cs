@@ -3,6 +3,7 @@ using System.Linq;
 using GeodesicGrid;
 using Kethane.Deposits;
 using Kethane.Deposits.Generators;
+using Kethane.Modules.Drill;
 using KSP.UI.Screens;
 using UnityEngine;
 
@@ -21,6 +22,7 @@ public partial class Logbook
 
     // a field that lost less than this may only have been rounded when it was saved
     private const double rounding = 1e-4;
+    private const double minDrained = 1e-6;
 
     private float nextCheck;
 
@@ -45,6 +47,8 @@ public partial class Logbook
         var game = HighLogic.CurrentGame;
         if (game == null || game.Mode != Game.Modes.SANDBOX && game.Mode != Game.Modes.CAREER && game.Mode != Game.Modes.SCIENCE_SANDBOX) { return; }
 
+        // the first time after loading
+        if (scanned == null) { KethaneSamples.NameSubjects(data); }
         checkScans(data);
         checkFields(data);
         findPages();
@@ -99,11 +103,14 @@ public partial class Logbook
                 if (resources == null) { continue; }
                 foreach (var field in resources.Fields)
                 {
+                    if (field.HasFinishedTest) { report(StoryEvent.FieldTested, definition.Resource, 1, body, field); }
+                    if (field.HasDied) { report(StoryEvent.FieldDied, definition.Resource, 1, body, field); }
                     var drained = 1 - field.LastFill;
-                    if (drained < rounding) { continue; }
+                    // a small tank from a large field is less than that, but then a drill has already reported it
+                    if (drained < (GetFact(StoryEvent.Drilled, definition.Resource) != null ? minDrained : rounding)) { continue; }
                     report(StoryEvent.Drilled, definition.Resource, 1, body, field);
                     report(StoryEvent.FieldDrained, definition.Resource, drained, body, field);
-                    report(StoryEvent.FieldRegrown, definition.Resource, field.Fill - field.LastFill, body, field);
+                    checkResting(definition.Resource, body, resources, field);
                 }
             }
         }

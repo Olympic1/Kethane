@@ -71,7 +71,12 @@ internal partial class ReservoirGenerator : IResourceGenerator
                     InitialQuantity = Misc.Parse(fieldNode.GetValue("InitialQuantity"), quantity),
                     Cells = cells.AsReadOnly(),
                 };
-                field.Load(quantity, Misc.Parse(fieldNode.GetValue("LastTime"), 0.0), Misc.Parse(fieldNode.GetValue("HasDied"), false));
+                field.Load(
+                    quantity,
+                    Misc.Parse(fieldNode.GetValue("LastTime"), 0.0),
+                    Misc.Parse(fieldNode.GetValue("HasDied"), false),
+                    fieldNode.HasValue("IsTested") ? Misc.Parse(fieldNode.GetValue("IsTested"), false) : (bool?)null,
+                    Misc.Parse(fieldNode.GetValue("TestedTime"), 0.0));
                 fields.Add(field);
             }
             catch (Exception e)

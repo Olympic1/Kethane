@@ -177,8 +177,8 @@ internal static class FieldsWindow
         var byName = fields.OrderBy(f => f.Name);
         switch (order)
         {
-            case SortOrder.Contents: return byName.OrderByDescending(f => f.Quantity).ToList();
-            case SortOrder.Capacity: return byName.OrderByDescending(f => f.InitialQuantity).ToList();
+            case SortOrder.Contents: return byName.OrderByDescending(f => f.GetKnownQuantity(f.Quantity)).ToList();
+            case SortOrder.Capacity: return byName.OrderByDescending(f => f.GetKnownQuantity(f.InitialQuantity)).ToList();
             case SortOrder.Fill: return byName.OrderByDescending(f => f.Fill).ToList();
             default: return byName.ToList();
         }

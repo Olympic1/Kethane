@@ -23,6 +23,8 @@ internal partial class AwayWork
     readonly List<Store> stores = new List<Store>();
     readonly List<Process> processes = new List<Process>();
     readonly List<Reservoir> reservoirs = new List<Reservoir>();
+    // the time that each field still has to be tested
+    readonly Dictionary<KethaneField, Store> tests = new Dictionary<KethaneField, Store>();
 
     bool sun = true;
     double lightTime = double.PositiveInfinity;
@@ -89,6 +91,22 @@ internal partial class AwayWork
         reservoir.AddDrill(process, store, rate, minFill);
     }
 
+    // Shared by the drills that test the same field. Done gets the seconds that they tested.
+    public Store GetTest(KethaneField field, Action<double> done)
+    {
+        Store store;
+        if (!tests.TryGetValue(field, out store))
+        {
+            store = AddStore(null, field.RemainingTestTime, field.RemainingTestTime, change =>
+            {
+                done(-change);
+                return change;
+            });
+            tests[field] = store;
+        }
+        return store;
+    }
+
     readonly Dictionary<HeatSinkAnimator, Store> cooling = new Dictionary<HeatSinkAnimator, Store>();
 
     // Shared by the converters in a part. Cooling cannot be saved for later.
@@ -133,12 +151,12 @@ internal partial class AwayWork
         untilChange = ((sun ? 2 * halfDay : circle) - angle) / speed;
     }
 
-    // Returns the changes by resource
-    public Dictionary<string, double> Apply()
+    // Returns the changes by resource. The work ended at the given time.
+    public Dictionary<string, double> Apply(double endTime)
     {
         foreach (var reservoir in reservoirs)
         {
-            reservoir.Apply();
+            reservoir.Apply(endTime);
         }
         var changes = new Dictionary<string, double>();
         foreach (var store in stores)

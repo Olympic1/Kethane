@@ -128,10 +128,10 @@ internal partial class AwayWork
             SetStores();
         }
 
-        public void Apply()
+        public void Apply(double endTime)
         {
             // otherwise the field knows best how it has grown
-            if (taken > 0) { Field.SetQuantity(quantity); }
+            if (taken > 0) { Field.SetQuantity(quantity, Math.Max(endTime, Field.LastTime)); }
         }
     }
 }

@@ -98,7 +98,8 @@ public partial class MapOverlay
         if (field == null) { return; }
         GUILayout.Label(Texts.FieldName((IFieldResources)KethaneData.Current[definition.Resource][body].Resources, field));
         GUILayout.Label(Texts.FieldHealth(field));
-        if (field.Depth > 0) { GUILayout.Label(Texts.Format("Map_Depth", field.Depth.ToString("N0"))); }
+        if (!field.IsKnown) { GUILayout.Label(Texts.Get("Map_NotTested")); }
+        else if (field.Depth > 0) { GUILayout.Label(Texts.Format("Map_Depth", field.Depth.ToString("N0"))); }
         var recovery = Texts.FieldRecovery(field);
         if (recovery != null) { GUILayout.Label(recovery); }
     }

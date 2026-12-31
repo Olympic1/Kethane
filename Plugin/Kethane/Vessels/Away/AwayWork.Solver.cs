@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Kethane.Vessels.Away;
 
@@ -7,7 +8,8 @@ namespace Kethane.Vessels.Away;
 /// </remarks>
 internal partial class AwayWork
 {
-    public void Run(double seconds)
+    // Returns the seconds that are left. It stops when a field has been tested: the drills then get other work.
+    public double Run(double seconds)
     {
         foreach (var reservoir in reservoirs)
         {
@@ -51,7 +53,12 @@ internal partial class AwayWork
                 sun = !sun;
                 untilChange = sun ? lightTime : darkTime;
             }
+            if (tests.Values.Any(t => t.IsEmpty))
+            {
+                return Math.Max(0, seconds);
+            }
         }
+        return 0;
     }
 
     void FindSpeeds()
