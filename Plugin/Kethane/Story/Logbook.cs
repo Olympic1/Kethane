@@ -72,8 +72,19 @@ public partial class Logbook
         fact.Field = field != null ? field.NameIndex : -1;
     }
 
+    // the seconds of game time between two pages, so that each one is read
+    private const double pageInterval = 3600;
+
     private void findPages()
     {
+        // a game from before there was a logbook gets all pages at once
+        var isFirst = pages.Count == 0;
+        if (!isFirst)
+        {
+            var passed = Planetarium.GetUniversalTime() - pages.Max(p => p.Time);
+            if (passed >= 0 && passed < pageInterval) { return; }
+        }
+
         var newPages = new List<FoundPage>();
         foreach (var page in StoryPage.All)
         {
@@ -90,6 +101,7 @@ public partial class Logbook
             pages.Add(found);
             newPages.Add(found);
             Log.Info(String.Format("Logbook page found: {0}", page.Name));
+            if (!isFirst) { break; }
         }
         showMessage(newPages);
     }

@@ -142,6 +142,12 @@ public partial class KethaneExtractor : PartModule, IResourceConsumer
         resources = config.GetNodes("Resource").Select(n => new Resource(n)).ToList();
     }
 
+    // per second, without any bonus
+    internal double GetRate(string resourceName)
+    {
+        return resources != null ? resources.Where(r => r.Name == resourceName).Sum(r => (double)r.Rate) : 0;
+    }
+
     private bool canStop()
     {
         return drillAnimator != null && drillAnimator.CurrentState == ExtractorState.Deployed;

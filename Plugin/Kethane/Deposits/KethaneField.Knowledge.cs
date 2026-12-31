@@ -24,6 +24,13 @@ public partial class KethaneField
     // how much of that has been done
     internal double TestedTime { get; private set; }
 
+    // Not for a field that is known because it was drilled in an older version, or because it died. After loading, one
+    // second is missing.
+    internal bool HasFinishedTest
+    {
+        get { return IsTested && TestedTime >= TestTime - 1; }
+    }
+
     internal double RemainingTestTime
     {
         get { return TestTime - TestedTime; }
