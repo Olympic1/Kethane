@@ -3,6 +3,7 @@ using System.Linq;
 using GeodesicGrid;
 using Kethane.Deposits;
 using Kethane.Deposits.Generators;
+using Kethane.Modules.Drill;
 using KSP.UI.Screens;
 using UnityEngine;
 
@@ -45,6 +46,8 @@ public partial class Logbook
         var game = HighLogic.CurrentGame;
         if (game == null || game.Mode != Game.Modes.SANDBOX && game.Mode != Game.Modes.CAREER && game.Mode != Game.Modes.SCIENCE_SANDBOX) { return; }
 
+        // the first time after loading
+        if (scanned == null) { KethaneSamples.NameSubjects(data); }
         checkScans(data);
         checkFields(data);
         findPages();

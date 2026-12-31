@@ -146,6 +146,7 @@ public partial class KethaneExtractor
 
         string name = null;
         KethaneField shownField = null;
+        var canSample = false;
         if (deployed)
         {
             var cell = getCellUnder();
@@ -157,6 +158,7 @@ public partial class KethaneExtractor
                 name = Texts.FieldName((IFieldResources)bodyResources, field);
                 FieldHealth = Texts.FieldHealth(field);
                 shownField = field;
+                canSample = canTakeSample(resource.Name, field);
                 updateForecast(field, resource);
                 break;
             }
@@ -167,7 +169,8 @@ public partial class KethaneExtractor
         // the realistic play style tests by itself
         var canTest = shownField != null && !shownField.IsKnown && KethaneParameters.CurrentStyle == PlayStyle.Standard;
         if (show("FieldName", name != null) | show("FieldHealth", name != null) | show("Forecast", Forecast != null)
-            | allow("StartTest", canTest && !IsTesting) | allow("StopTest", canTest && IsTesting))
+            | allow("StartTest", canTest && !IsTesting) | allow("StopTest", canTest && IsTesting)
+            | allow("TakeSample", canSample))
         {
             MonoUtilities.RefreshPartContextWindow(part);
         }

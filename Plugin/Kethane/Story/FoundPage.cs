@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using System.Linq;
 using Kethane.Deposits;
@@ -26,22 +25,21 @@ public class FoundPage
         get { return StoryPage.All.FirstOrDefault(p => p.Name == Name); }
     }
 
+    private CelestialBody celestialBody
+    {
+        get { return Body != null ? FlightGlobals.Bodies.FirstOrDefault(b => b.name == Body) : null; }
+    }
+
     // the name for the player, null without a place
     internal string BodyName
     {
-        get
-        {
-            var body = Body != null ? FlightGlobals.Bodies.FirstOrDefault(b => b.name == Body) : null;
-            return body != null ? body.displayName.LocalizeRemoveGender() : null;
-        }
+        get { return celestialBody != null ? celestialBody.displayName.LocalizeRemoveGender() : null; }
     }
 
-    // for the middle of a sentence: KSP writes "The Mun"
+    // for the middle of a sentence
     internal string GetBodyInText()
     {
-        const string article = "The ";
-        var name = BodyName ?? Texts.Get("Story_NoBody");
-        return name.StartsWith(article, StringComparison.Ordinal) ? "the " + name.Substring(article.Length) : name;
+        return celestialBody != null ? Texts.BodyInText(celestialBody) : Texts.Get("Story_NoBody");
     }
 
     internal string GetFieldInText()

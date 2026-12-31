@@ -9,7 +9,8 @@ using Kethane.Windows.Map;
 namespace Kethane.Modules.Drill;
 
 /// <remarks>
-/// Test drilling: it takes nothing out of the field, but finds out what it holds and how deep it is.
+/// Test drilling: it takes nothing out of the field, but finds out what it holds and how deep it is. It also
+/// gives a sample.
 /// </remarks>
 public partial class KethaneExtractor
 {
@@ -85,6 +86,7 @@ public partial class KethaneExtractor
         if (field.Depth > 0) { text += "\n" + Texts.Format("Map_Depth", field.Depth.ToString("N0")); }
         ScreenMessages.PostScreenMessage(text, 10, ScreenMessageStyle.UPPER_CENTER);
         Log.Info(text);
+        takeSample(resourceName, field);
     }
 
     // when all drills of this vessel that test the field are done

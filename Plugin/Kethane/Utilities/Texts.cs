@@ -99,6 +99,14 @@ internal static class Texts
         return String.Join(separator, units.Take(2).ToArray());
     }
 
+    // for the middle of a sentence: KSP writes "The Mun"
+    public static string BodyInText(CelestialBody body)
+    {
+        const string article = "The ";
+        var name = body.displayName.LocalizeRemoveGender();
+        return name.StartsWith(article, StringComparison.Ordinal) ? "the " + name.Substring(article.Length) : name;
+    }
+
     // the name for the player, instead of the internal one
     public static string ResourceName(string resource)
     {
